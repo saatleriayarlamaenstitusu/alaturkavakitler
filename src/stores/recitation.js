@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { reciterById, audioSources } from '@/data/reciters'
-import { loadTimings, verseAt, startOf } from '@/utils/recitation'
+import { loadTimings, verseAt, startOf, endOf } from '@/utils/recitation'
 import { pageOfVerse } from '@/utils/mushaf'
 import { surahById } from '@/data/kuranMeta'
 import { infoOf } from '@/data/surahInfo'
@@ -50,6 +50,40 @@ const timings = ref(null)
 export const reciter = computed(() => reciterById(reciterId.value))
 export const surahName = computed(() => surahById(curSurah.value)?.name ?? '')
 /** Çalan ayet var mı — mini oynatıcı buna bakar. */
+/**
+ * Tekrar: `{ from, to }` (aynı surede, ayet aralığı) ya da null.
+ * Tek ayet tekrarı `from === to`dur. Aralığın sonuna gelince başına
+ * sarılır; kullanıcı aralığın DIŞINA giderse (başka ayete dokunma,
+ * sürgü, sonraki ayet) tekrar düşer — yoksa ses onu geri çekerdi.
+ */
+export const repeat = ref(null)
+
+export function setRepeat(range) {
+  repeat.value = range && curSurah.value
+    ? { surah: curSurah.value, from: Math.min(range.from, range.to), to: Math.max(range.from, range.to) }
+    : null
+}
+
+const inRepeat = (surah, verse) =>
+  repeat.value && repeat.value.surah === surah && verse >= repeat.value.from && verse <= repeat.value.to
+
+function keepRepeat(surah, verse) {
+  if (repeat.value && !inRepeat(surah, verse)) repeat.value = null
+}
+
+/** Tekrar aralığının sonuna gelindiyse başına sar; sardıysa true. */
+function loopRepeat(force = false) {
+  const r = repeat.value
+  if (!r || !el || r.surah !== curSurah.value) return false
+  const end = endOf(timings.value, r.surah, r.to)
+  if (end == null || (!force && el.currentTime < end)) return false
+  const at = startOf(timings.value, r.surah, r.from)
+  el.currentTime = at
+  position.value = at
+  curVerse.value = r.from
+  return true
+}
+
 export const active = computed(() => Boolean(curSurah.value) && (playing.value || curVerse.value > 0))
 
 let el = null
@@ -183,6 +217,7 @@ export function stop() {
   pause()
   barOpen.value = false
   curVerse.value = 0
+  repeat.value = null
   const s = ms()
   if (s) s.playbackState = 'none'
 }
@@ -195,6 +230,7 @@ export const toggle = () => (playing.value ? pause() : start())
 /** Belirli bir ayetten başlat. */
 export async function playVerse(surah, verse) {
   barOpen.value = true
+  keepRepeat(surah, verse)
   const a = ensureEl()
   await ensureTimings()
   const at = startOf(timings.value, surah, verse)
@@ -227,6 +263,7 @@ export async function step(dir) {
   if (target < 1 || !curSurah.value) return
   const at = startOf(timings.value, curSurah.value, target)
   if (at == null) return
+  keepRepeat(curSurah.value, target)
   seek(at)
   curVerse.value = target
   if (!playing.value) await start()
@@ -254,6 +291,7 @@ function onTime() {
   // dedikten sonra ayet yeniden yazılıyor, mushaftaki vurgu ile
   // adresteki ayet asılı kalıyordu (ölçüldü).
   if (!playing.value) return
+  if (loopRepeat()) return
   syncVerse()
 }
 
@@ -291,11 +329,28 @@ export function seekTo(sec) {
   el.currentTime = at
   position.value = at
   syncVerse()
+  keepRepeat(curSurah.value, curVerse.value)
   syncState()
   seekSeq.value += 1
 }
 
-function onEnded() {
+/**
+ * Sure bitti: tekrar varsa aralığın başına, yoksa SONRAKİ sureye geçilir
+ * (Nâs'tan sonra durur). Mukabelede sure sonunda susmak okumayı kesiyordu.
+ * Damgası olmayan kârîde ayete atlanamaz; dosya baştan çalar.
+ */
+async function onEnded() {
+  if (loopRepeat(true)) { await start(); return }
+  const next = curSurah.value + 1
+  if (curSurah.value && next <= 114) {
+    if (timings.value?.[next]) { await playVerse(next, 1); return }
+    curSurah.value = next
+    curVerse.value = 0
+    setSource(next)
+    await waitMeta()
+    await start()
+    return
+  }
   playing.value = false
   curVerse.value = 0
   position.value = 0

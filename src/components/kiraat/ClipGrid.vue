@@ -22,7 +22,7 @@ const pick = (n) => router.replace({ query: { ...route.query, sure: n || undefin
 
 <template>
   <div class="clips">
-    <p class="intro">Sevdiğimiz kıraatlerden kısa kesitler. Arapça metin, Türkçe ve İngilizce meali videonun içinde.</p>
+    <p class="intro">Seçilmiş kıraatlerden kısa kesitler.</p>
 
     <div v-if="surahs.length > 1" class="filter" role="group" aria-label="Sureye göre">
       <button type="button" :class="{ on: !surah }" :aria-pressed="!surah" @click="pick(0)">Tümü</button>

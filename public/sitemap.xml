@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://alaturkavakitler.com/</loc>
     <lastmod>2026-11-29</lastmod>
@@ -271,15 +271,63 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://alaturkavakitler.com/kuran/kiraat/araf-19-20-yasser-al-dossari</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/araf-19-20-yasser-al-dossari.jpg</video:thumbnail_loc>
+      <video:title>Araf Suresi 19–20</video:title>
+      <video:description>Araf Suresi 19–20, Yasser Al Dossari.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/araf-19-20-yasser-al-dossari.mp4</video:content_loc>
+      <video:duration>53</video:duration>
+      <video:publication_date>2026-11-29T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://alaturkavakitler.com/kuran/kiraat/fatir-1-45</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/fatir-1-45.jpg</video:thumbnail_loc>
+      <video:title>Fatır Suresi 1–45</video:title>
+      <video:description>Fatır Suresi 1–45, Obaida Muafaq.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/fatir-1-45.mp4</video:content_loc>
+      <video:duration>962</video:duration>
+      <video:publication_date>2026-11-29T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
     <loc>https://alaturkavakitler.com/kuran/kiraat/ala-1-19-husam-al-naffar</loc>
     <lastmod>2026-11-26</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/ala-1-19-husam-al-naffar.jpg</video:thumbnail_loc>
+      <video:title>Ala Suresi 1–19</video:title>
+      <video:description>Ala Suresi 1–19, Husam al-Naffar · Nihavend makamı.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/ala-1-19-husam-al-naffar.mp4</video:content_loc>
+      <video:duration>81</video:duration>
+      <video:publication_date>2026-11-26T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/kuran/kiraat/buruc-1-22-shidqi-abu-usamah</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/buruc-1-22-shidqi-abu-usamah.jpg</video:thumbnail_loc>
+      <video:title>Büruc Suresi 1–22</video:title>
+      <video:description>Büruc Suresi 1–22, Shidqi Abu Usamah · Acem makamı.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/buruc-1-22-shidqi-abu-usamah.mp4</video:content_loc>
+      <video:duration>182</video:duration>
+      <video:publication_date>2026-11-08T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
 </urlset>

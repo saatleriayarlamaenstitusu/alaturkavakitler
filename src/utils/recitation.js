@@ -61,5 +61,11 @@ export function startOf(table, surah, verse) {
   return row ? row[0] / 1000 : null
 }
 
+/** Ayetin bitişi (saniye) — tekrarda başa dönme anı. */
+export function endOf(table, surah, verse) {
+  const row = table?.[surah]?.[verse - 1]
+  return row ? row[1] / 1000 : null
+}
+
 /** Surede kaç ayetin damgası var (tutarlılık denetimi için). */
 export const countOf = (table, surah) => table?.[surah]?.length ?? 0

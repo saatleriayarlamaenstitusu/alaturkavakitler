@@ -29,6 +29,37 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-11-29 — Ayet işlemleri: üç düğme, kopyalama seçenekleri
+**Ne:** Ayet ayet görünümünde üç nokta menüsü kalktı; ayetin yanında Kopyala, Paylaş, Kaydet düğmeleri doğrudan duruyor (mobilde ayete tek dokunuşla görünür). Kopyala meal açıksa "Yalnızca Arapça / Yalnızca meal / Arapça ve meal" seçeneklerini açar. Kayıtlı ayetler listesinde de aynı düğmeler.
+**Dosyalar:** src/components/quran/VerseActions.vue, src/components/quran/MushafView.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği: dokun → üç nokta → seçenek iki adımlı ve uzundu. Ölçüm: tarayıcıda Fâtiha 1'de üç seçenek çıktı; "yalnızca meal" metni mütercim + künye, "ikisi" Arapça + meal; kaydet `aria-pressed=true`, dolu ikon görünür kalıyor.
+Vurgulu ayetin zemini metne yapışıktı: her bloğa 0.6rem yan pay verildi (ölçüldü: metin zeminin kenarından 10px içeride).
+**Etkisi:** Ayet satırının solunda 2rem'lik sütun alt alta üç düğme taşır (önce tek düğmeydi). Meal kapalıyken kopyala seçenek sormadan Arapçayı kopyalar.
+
+### 2026-11-29 — Okunuştan ayet arama
+**Ne:** Kur'an sayfasındaki gitme kutusu artık Türkçe okunuştan da ayet buluyor: boşluksuz ("kulhuvallahuehad"), farklı boşluklu ("yev middin"), harf ya da kelime atlanmış yazımlar dahil. Sonuçlar "Okunuştan" başlığı altında, eşleşen kısım vurgulu.
+**Dosyalar:** src/utils/okunusSearch.js (yeni), scripts/test-okunus.js (yeni), src/components/quran/GoTo.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği. Ölçüm: sınama 25/25 (beklenen ayet ilk 3'te); dizin 61 ms, en yavaş sorgu 44 ms; tarayıcıda "yev middin" → Fâtiha 4 ilk sırada, "kulhuvallahuehad" + Enter → `?s=604&a=112:1`.
+**Etkisi:** Okunuş verisi ayrı parça, ilk aramada iner (192 kB gzip) ve PWA önbelleğine girer — kurulum o kadar büyür. Rakamlı sorgular eskisi gibi.
+
+### 2026-11-29 — Okunuş dizini (okunuştan arama için veri)
+**Ne:** 6236 ayetin Türkçe okunuşu `src/data/okunus.json`a çekildi (sure sırasıyla dizi). Arama motoru ve arayüz henüz yok.
+**Dosyalar:** scripts/export-okunus.js (yeni), src/data/okunus.json (yeni)
+**Neden:** Okunuştan (boşluksuz, harf atlayarak) ayet arama. Kaynak sitenin vekili (`/api/kuran/surah`, KV önbellekli), Açık Kuran'a doğrudan gidilmedi; istekler arası 1,5 sn, 429/5xx'te geri çekilme — çalıştırmada hiç yeniden deneme olmadı. Ölçüm: 587 kB ham, 194 kB gzip; her surenin ayet sayısı SURAH_INFO ile tuttu.
+**Etkisi:** Ham yanıtlar `.mirror/okunus-raw/` (gitignore) — betik yeniden çalışınca ağa çıkmaz. Dosya henüz hiçbir yerden içe aktarılmıyor, pakete girmiyor.
+
+### 2026-11-29 — Kıraat: sonraki sureye geçiş, ayet/aralık tekrarı, sabit denetimler
+**Ne:** Sure bitince kıraat sonraki sureden (besmeleyle) sürer. Oynatıcı ekranına Tekrar (Kapalı / Ayet / Aralık) eklendi. Oynatıcı denetimleri panelin dibine, Kur'an sayfasındaki dinleme şeridi kaydırırken tepeye yapışık.
+**Dosyalar:** src/stores/recitation.js, src/utils/recitation.js, src/components/quran/PlayerSheet.vue, src/components/quran/ListenBar.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği; denetimler ayet uzunluğuyla yer değiştiriyordu. Ölçüm: Ala sonu → 88:1 ve sayfa 592; 88:2 tekrarı 10 sn tek ayette döndü; dock 2:282/2:1/2:255'te 1064px sabit; şerit 271px kaydırmada tepede (48px).
+**Etkisi:** Tekrar aralığın dışına çıkınca kendiliğinden kapanır. Telefonda (alttan açılan panel) gözle denenmedi.
+
+### 2026-11-29 — Kıraat kesiti: indir/paylaş, kompakt sayfa, video SEO; Hakkında'da mütercimler
+**Ne:** Kesit sayfasına İndir ve Paylaş eklendi; künye tek satıra, eylemler tek satır düğmeye indi, süre/tarih kalktı. JSON-LD VideoObject dolduruldu (url, @id, encodingFormat, saat dilimli uploadDate, actor, keywords, sameAs) ve site haritasına `<video:video>` girdi. Liste ve duyuru metni yansız üsluba çevrildi. Hakkında > Veri Kaynakları'na sekiz mütercimin TDV İslâm Ansiklopedisi bağlantısı eklendi.
+**Dosyalar:** src/pages/KiraatDetailPage.vue, src/utils/kiraat.js, scripts/generate-sitemap.js, public/sitemap.xml, src/components/kiraat/ClipGrid.vue, src/content/yenilikler.json, src/pages/AboutPage.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği. Ölçüldü: 350px'te beş düğme tek satır (338px); site haritası 4 video, XML geçerli; TDV adresleri başlıkla doğrulandı (yanlış adres "Arama" sayfası ve yine 200 döndürüyor, durum koduna güvenilmez).
+**Etkisi:** İndir yerelde CORS yüzünden yeni sekmeye düşer, canlıda dosyayı indirir (denenmedi). Paylaş düğmesine tıklanmadı.
+
 ### 2026-11-29 — Takvim oluşturucu bağlantısı Hakkında'ya taşındı
 **Ne:** Takvim sayfasındaki "Kendi takviminizi tasarlayın" kartı kaldırıldı; araç Hakkında sayfasında "Diğer Uygulamalar" altında üçüncü uygulama olarak duruyor.
 **Dosyalar:** src/pages/CalendarPage.vue, src/pages/AboutPage.vue, CLAUDE.md

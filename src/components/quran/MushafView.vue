@@ -1034,7 +1034,9 @@ function onUp(e) {
    hâlâ akan bir metin. */
 .vrs { display: flex; flex-direction: column; }
 
-.vb { padding: 0.9rem 0; border-top: 1px solid var(--border); }
+/* Yan pay her blokta: vurgu zemini gelince metin kenara yapışmasın,
+   vurgusuz bloklarla da hizası kaymasın. */
+.vb { padding: 0.9rem 0.6rem; border-top: 1px solid var(--border); }
 .vb:first-child { border-top: none; padding-top: 0.2rem; }
 
 /* Vurgu bloğun TAMAMINA: burada ayet ve meali bir birimdir. */
@@ -1049,15 +1051,18 @@ function onUp(e) {
   align-items: start;
   gap: 0.35rem;
 }
-.vb-line :deep(.verse-more) { opacity: 0; pointer-events: none; }
-.vb-line.active :deep(.verse-more),
-.vb-line :deep(.verse-more:focus-visible),
-.vb-line :deep(.verse-more[aria-expanded="true"]) {
+/* Düğmeler ayetin yanında alt alta: satırdan en az yer yesin. Kayıtlı
+   ayetin dolu yer imi her zaman görünür, işaret de odur. */
+.vb-line :deep(.verse-tools) { flex-direction: column; }
+.vb-line :deep(.verse-btn:not(.saved)) { opacity: 0; pointer-events: none; }
+.vb-line.active :deep(.verse-btn),
+.vb-line :deep(.verse-tools:focus-within .verse-btn),
+.vb-line :deep(.verse-btn[aria-expanded="true"]) {
   opacity: 1;
   pointer-events: auto;
 }
 @media (hover: hover) {
-  .vb-line:hover :deep(.verse-more) { opacity: 1; pointer-events: auto; }
+  .vb-line:hover :deep(.verse-btn) { opacity: 1; pointer-events: auto; }
 }
 
 /* Blok içindeki Arapça ortalanmaz: tek ayet iki yana yaslanınca

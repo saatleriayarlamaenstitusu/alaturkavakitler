@@ -142,6 +142,21 @@ useSeo({
               </span>
             </li>
             <li>
+              <span class="src-what">Mütercimler</span>
+              <!-- TDV İslâm Ansiklopedisi maddeleri; her adres tek tek açılıp
+                   başlığıyla doğrulandı (yanlış adres "Arama" sayfası döndürüyor). -->
+              <span class="src-who">
+                <a href="https://islamansiklopedisi.org.tr/diyanet-isleri-baskanligi" target="_blank" rel="noopener">Diyanet İşleri Başkanlığı</a>,
+                <a href="https://islamansiklopedisi.org.tr/elmalili-muhammed-hamdi" target="_blank" rel="noopener">Elmalılı Hamdi Yazır</a>,
+                <a href="https://islamansiklopedisi.org.tr/cantay-hasan-basri" target="_blank" rel="noopener">Hasan Basri Çantay</a>,
+                <a href="https://islamansiklopedisi.org.tr/ibn-kesir-ebul-fida" target="_blank" rel="noopener">İbn Kesîr</a>,
+                <a href="https://islamansiklopedisi.org.tr/muhammed-esed-leopold-weiss" target="_blank" rel="noopener">Muhammed Esed</a>,
+                <a href="https://islamansiklopedisi.org.tr/abdullah-yusuf-ali" target="_blank" rel="noopener">Abdullah Yûsuf Ali</a>,
+                <a href="https://islamansiklopedisi.org.tr/arberry-arthur-john" target="_blank" rel="noopener">Arthur John Arberry</a>,
+                <a href="https://islamansiklopedisi.org.tr/pickthall-marmaduke-william" target="_blank" rel="noopener">Marmaduke Pickthall</a>
+              </span>
+            </li>
+            <li>
               <span class="src-what">Mushaf sayfa düzeni</span>
               <span class="src-who">
                 <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">Quranic Universal Library</a>

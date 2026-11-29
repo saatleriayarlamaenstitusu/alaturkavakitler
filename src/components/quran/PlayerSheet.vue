@@ -12,9 +12,10 @@ import { ensureFont } from '@/composables/useShareFonts'
 import { hasTimings } from '@/utils/recitation'
 import {
   playing, loading, error, reciter, reciterId, surahName,
-  curSurah, curVerse, position, duration,
-  toggle, step, seekTo, stop,
+  curSurah, curVerse, position, duration, repeat,
+  toggle, step, seekTo, stop, setRepeat,
 } from '@/stores/recitation'
+import { infoOf } from '@/data/surahInfo'
 
 /**
  * Oynatıcı ekranı.
@@ -123,6 +124,25 @@ const clock = (sec) => {
 
 const left = computed(() => (duration.value ? duration.value - position.value : 0))
 const onSeek = (e) => seekTo(Number(e.target.value))
+
+// ── Tekrar: kapalı / okunan ayet / aralık. Aralık okunan ayetten başlar.
+const verseCount = computed(() => infoOf(curSurah.value)?.verses ?? 1)
+const repeatMode = computed(() => (!repeat.value ? 'off' : repeat.value.from === repeat.value.to ? 'verse' : 'range'))
+function pickRepeat(mode) {
+  const v = curVerse.value || 1
+  if (mode === 'off') setRepeat(null)
+  else if (mode === 'verse') setRepeat({ from: v, to: v })
+  else setRepeat({ from: v, to: Math.min(v + 2, verseCount.value) })
+}
+function editRange(key, e) {
+  const n = Math.min(verseCount.value, Math.max(1, Math.round(Number(e.target.value)) || 1))
+  const r = { ...repeat.value, [key]: n }
+  setRepeat(r)
+  // Okunan ayet yeni aralığın dışında kaldıysa aralığın başına geç.
+  if (curVerse.value < repeat.value.from || curVerse.value > repeat.value.to) {
+    step(repeat.value.from - (curVerse.value || 1))
+  }
+}
 </script>
 
 <template>
@@ -142,6 +162,40 @@ const onSeek = (e) => seekTo(Number(e.target.value))
         <span v-if="curVerse" class="where-sub">{{ curVerse }}. ayet</span>
       </p>
 
+      <p v-if="!follows" class="note">Bu kârîde ayet takibi yok: ses çalar ama okunan ayet işaretlenmez.</p>
+      <p v-else-if="error" class="note note--warn">{{ error }}</p>
+
+      <!-- Okunan ayet ve karşılığı. Dinlerken mushafa bakmıyorsan
+           okunanın ne olduğu da burada yazmalı. -->
+      <section v-if="verse" class="verse">
+        <p
+          v-if="showArabic"
+          class="ar"
+          dir="rtl"
+          lang="ar"
+          :style="{ fontFamily: arFamily, '--quran-scale': settings.quranFontSize / 100 }"
+        >
+          <span v-if="tajweed" class="ar-text" v-html="tajweed" />
+          <template v-else>{{ verse.ar }}</template>
+          <span class="ar-no">{{ eastern(verse.no) }}</span>
+        </p>
+        <p
+          v-for="m in meals"
+          :key="m.id"
+          class="tr"
+          :style="{ fontFamily: trFamily }"
+        >
+          <span v-if="meals.length > 1" class="tr-who">{{ m.name }}</span>
+          {{ m.text }}
+        </p>
+      </section>
+      <p v-else-if="verseErr" class="note note--warn">{{ verseErr }}</p>
+    </div>
+
+    <!-- Denetimler panelin DİBİNE yapışık: ayet metni değiştikçe uzunluğu
+         değişiyor ve denetimler metnin altındayken/üstündeyken her ayette
+         yer değiştiriyordu. Metin üstte kayar, denetim yerinde kalır. -->
+    <div class="dock">
       <!-- Sürgü: sesin neresinde olduğunu göstermek kadar oraya
            gitmeyi de sağlıyor. Sarılınca okunan ayet yeniden çözülür
            (bkz. stores/recitation `seekTo`) — ses bir yeri okurken
@@ -174,39 +228,21 @@ const onSeek = (e) => seekTo(Number(e.target.value))
         <button class="ctl" :disabled="!follows" aria-label="Sonraki ayet" @click="step(1)">⏭</button>
       </div>
 
-      <!-- Durdurma bir ÇARPI DEĞİL yazıdır: köşede sayfayı kapatan bir
-           çarpı zaten var ve iki çarpı yan yana hangisinin sesi hangisinin
-           pencereyi kapattığını belirsiz bırakıyordu. -->
+      <div v-if="follows" class="repeat" role="group" aria-label="Tekrar">
+        <span class="rep-label">Tekrar</span>
+        <button
+          v-for="[id, label] in [['off', 'Kapalı'], ['verse', 'Ayet'], ['range', 'Aralık']]" :key="id"
+          type="button" class="rep" :class="{ on: repeatMode === id }" :aria-pressed="repeatMode === id"
+          @click="pickRepeat(id)"
+        >{{ label }}</button>
+        <span v-if="repeatMode === 'range'" class="rep-range">
+          <input type="number" min="1" :max="verseCount" :value="repeat.from" aria-label="İlk ayet" @change="editRange('from', $event)" />
+          –
+          <input type="number" min="1" :max="verseCount" :value="repeat.to" aria-label="Son ayet" @change="editRange('to', $event)" />
+        </span>
+        <span v-else-if="repeatMode === 'verse'" class="rep-range">{{ repeat.from }}. ayet</span>
+      </div>
       <button class="quit" @click="stop(); emit('close')">Kıraati durdur</button>
-
-      <p v-if="!follows" class="note">Bu kârîde ayet takibi yok: ses çalar ama okunan ayet işaretlenmez.</p>
-      <p v-else-if="error" class="note note--warn">{{ error }}</p>
-
-      <!-- Okunan ayet ve karşılığı. Dinlerken mushafa bakmıyorsan
-           okunanın ne olduğu da burada yazmalı. -->
-      <section v-if="verse" class="verse">
-        <p
-          v-if="showArabic"
-          class="ar"
-          dir="rtl"
-          lang="ar"
-          :style="{ fontFamily: arFamily, '--quran-scale': settings.quranFontSize / 100 }"
-        >
-          <span v-if="tajweed" class="ar-text" v-html="tajweed" />
-          <template v-else>{{ verse.ar }}</template>
-          <span class="ar-no">{{ eastern(verse.no) }}</span>
-        </p>
-        <p
-          v-for="m in meals"
-          :key="m.id"
-          class="tr"
-          :style="{ fontFamily: trFamily }"
-        >
-          <span v-if="meals.length > 1" class="tr-who">{{ m.name }}</span>
-          {{ m.text }}
-        </p>
-      </section>
-      <p v-else-if="verseErr" class="note note--warn">{{ verseErr }}</p>
     </div>
   </BottomSheet>
 </template>
@@ -232,7 +268,46 @@ const onSeek = (e) => seekTo(Number(e.target.value))
 
 .who-style, .caret { font-size: 0.62rem; color: var(--text-muted); }
 
-.body { padding: 0.25rem 0.9rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.body { padding: 0.25rem 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.9rem; min-height: 32dvh; }
+/* Masaüstünde panel ortada durur, boyu değişince denetim de oynar:
+   panel hep en büyük boyunda (70dvh) durur, uzun ayet kendi içinde kayar.
+   42dvh ile Bakara 282 paneli büyütüp denetimi 81px kaydırıyordu (ölçüldü). */
+@media (min-width: 900px) { .body { min-height: 70dvh; } }
+/* Mat zemin: kayan ayet metni altından görünmesin. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem calc(0.9rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--surface), var(--surface));
+}
+.repeat { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.75rem; }
+.rep-label { color: var(--text-muted); margin-right: 0.2rem; }
+.rep {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.rep.on { border-color: var(--accent-ui); color: var(--accent-ui); }
+.rep-range { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.3rem; color: var(--text-muted); }
+.rep-range input {
+  width: 3.2rem;
+  padding: 0.25rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
 
 .where { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; }
 

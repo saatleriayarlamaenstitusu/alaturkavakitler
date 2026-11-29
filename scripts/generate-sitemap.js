@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { clipVideoObject } from '../src/utils/kiraat.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -53,10 +54,29 @@ function loadClipUrls() {
     const items = JSON.parse(readFileSync(join(ROOT, 'src/content/kiraatler.json'), 'utf-8'))
     return items.filter((c) => c?.id).map((c) => ({
       path: `/kuran/kiraat/${c.id}`, changefreq: 'yearly', priority: '0.5', lastmod: c.date || undefined,
+      video: c.video && c.poster ? clipVideoObject(c, SITE) : undefined,
     }))
   } catch {
     return []
   }
+}
+
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const seconds = (iso) => { const m = iso?.match(/PT(\d+)M(\d+)S/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0 }
+
+// Google video site haritası uzantısı; değerler sayfadaki VideoObject'in aynısı.
+function videoTag(v) {
+  const dur = seconds(v.duration)
+  return `
+    <video:video>
+      <video:thumbnail_loc>${esc(v.thumbnailUrl[0])}</video:thumbnail_loc>
+      <video:title>${esc(v.name)}</video:title>
+      <video:description>${esc(v.description)}</video:description>
+      <video:content_loc>${esc(v.contentUrl)}</video:content_loc>${dur ? `
+      <video:duration>${dur}</video:duration>` : ''}${v.uploadDate ? `
+      <video:publication_date>${v.uploadDate}</video:publication_date>` : ''}
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>`
 }
 
 const today = new Date().toISOString().slice(0, 10)
@@ -69,13 +89,13 @@ const body = routes
     <loc>${SITE}${r.path}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
-    <priority>${r.priority}</priority>
+    <priority>${r.priority}</priority>${r.video ? videoTag(r.video) : ''}
   </url>`
   })
   .join('\n')
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
 ${body}
 </urlset>
 `

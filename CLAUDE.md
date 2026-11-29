@@ -688,14 +688,16 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   kontur yok, CSS filtresiyle boyanıyor). Üstte **Serbest okuma**,
   **Hatimlerim**, **Kaydedilen Ayetler** ve **Seçme Kıraatler** sekmeleri
   bulunur (ayrıntı: "Seçme Kıraatler" bölümü).
-- **Ayet ayet** görünümünde üç nokta imleç ayetin üzerine geldiğinde,
-  dokunmatik ekranda ayete dokunulduğunda veya düğme klavyeyle odaklandığında
-  görünür. İkonlu işlem paneli düğmenin yanında açılır ve ekranın altında
-  yer kalmazsa üste geçer. Kaydedilen ayetler yer imiyle işaretlenir; kayıt
-  listesindeki aynı menü kopyalama, paylaşma ve kaydı kaldırmayı sunar.
-  Kopyalama yalnızca seçilen ayetin Arapça metnini panoya yazar. Paylaşım
-  ayetin Arapça metnini, açık meallerini, künyesini ve serbest okumadaki
-  `?a=sure:ayet` bağlantısını içerir. Tarayıcı paylaşımı kullanılamadığında metin ve bağlantı
+- **Ayet ayet** görünümünde ayetin yanında üç düğme alt alta durur:
+  Kopyala, Paylaş, Kaydet (`VerseActions.vue`). İmleç ayetin üzerine
+  gelince, dokunmatikte ayete BİR dokunuşta görünürler. Önce tek bir üç
+  nokta düğmesi vardı ve menüyü açıyordu; mobilde dokun → üç nokta → seçenek,
+  iki adımlı bir işti. Kayıtlı ayetin dolu yer imi düğmesi hep görünür,
+  ayrı işaret yok. Kopyala meal açıksa üç seçenek sunar: yalnızca Arapça,
+  yalnızca meal (mütercim adı + künye), ikisi; meal kapalıysa doğrudan
+  Arapçayı kopyalar. Kopyalanınca ikon kısa süre onay işaretine döner.
+  Paylaşım ayetin Arapça metnini, açık meallerini, künyesini ve serbest
+  okumadaki `?a=sure:ayet` bağlantısını içerir. Tarayıcı paylaşımı kullanılamadığında metin ve bağlantı
   panoya kopyalanır. **Kaydedilen Ayetler** (`?b=kaydedilenler`), ayet ve
   meal metinlerini tarayıcıdaki kayıttan okur. Böylece çevrimdışıyken
   erişilebilir ve meal seçimi değiştiğinde kayıtlı metin korunur.
@@ -752,6 +754,26 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   Gir/çık için AYRI ikon yok: dört aday render edildi (içe oklar, köşe
   kancaları, materyal ikonu) — 16px'te ya aynı ya bulanık; durumu çerçeve
   anlatıyor (vurgu + `aria-pressed`), ikon hep aynı.
+- **Okunuştan arama** (`utils/okunusSearch.js`, veri `data/okunus.json`):
+  gitme kutusu rakamsız ve 4+ harfli sorguda altta "Okunuştan" başlığıyla
+  en iyi 6 ayeti, okunuşun eşleşen kısmı vurgulu gösterir. Veri Açık
+  Kuran'ın Türkçe okunuşu, `scripts/export-okunus.js` sitenin VEKİLİNDEN
+  çeker (KV önbellekli; Açık Kuran'ın ortak bütçesine dokunmaz).
+  - İki katman, ikisi de sorguya ve dizine aynı uygulanır: **düz biçim**
+    (küçük harf, şapka/Türkçe harf düzleşir, harf dışı her şey atılır,
+    çift harf teke iner) ve **ünsüz iskeleti** (ünlüler de atılır —
+    el/er/ir, huvallahu/hüvellahü farkları ünlüde).
+  - Eşleşme bitap ile HATALI alt dizgi araması (uzunluğa göre 0–3 hata);
+    bütünü tutmayan çok kelimeli sorguda kelimeler sırayla ama aralıklı
+    aranır (araya kelime atlayana). Sıra: tam < hatalı < kelime kelime <
+    iskelet tam < iskelet hatalı.
+  - `node scripts/test-okunus.js` 25 sorguyu sınar (beklenen ayet ilk 3'te).
+    2:255 ikinci çıkar ve doğrudur: 3:2 aynı cümle.
+  - Ölçüldü: dizin 61 ms, en yavaş sorgu 44 ms. Veri ayrı parça
+    (581 kB / 192 kB gzip), ilk aramada yüklenir; PWA önbelleğine girer,
+    arama çevrimdışı da çalışır.
+  - Dizin kurmak önce 1,5 sn sürüyordu: harf başına
+    `toLocaleLowerCase` + `normalize`. Harf dönüşümü önbellekli (58 ayrı harf).
 - Aranan ayet bulunduğu sayfada vurgulanır. Vurgu SAYFAYA bağlı tutulur
   (`focus.page === page`), böylece sayfa başka bir yolla değişince
   kendiliğinden düşer — ayrı bir temizleme izleyicisi yok.
@@ -1117,6 +1139,24 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   - Sayfa çevirme oynatıcıda DEĞİL: hangi sayfada olduğunu bilen
     Kur'an sayfası, orada çalan ayet izlenip vurgu ve çevirme yapılıyor
     (kural aynı: yalnızca ileri, yalnızca bir adım).
+- **Sure bitince sonraki sure başlar** (`onEnded`, Nâs'ta durur): besmele
+  dahil `playVerse(n+1, 1)` ile; damgası olmayan kârîde dosya baştan çalar.
+  Sayfa çevirme kuralı aynı (ileri, bir adım) — ölçüldü: Ala sonu → 88:1,
+  sayfa 591 → 592.
+- **Tekrar** (`repeat`, `setRepeat`): `{ surah, from, to }`; tek ayet
+  `from === to`. Aralığın son ayetinin BİTİŞİ (`endOf`, damganın ikinci
+  değeri) geçilince başına sarılır — `timeupdate` ~4 Hz, en çok ~250 ms
+  taşma, ayet arası nefes payı bunu örtüyor. Kullanıcı aralığın DIŞINA
+  giderse (ayete dokunma, sürgü, ileri/geri) tekrar düşer; yoksa ses onu
+  geri çekerdi. Damgasız kârîde seçenek görünmez. Ölçüldü: 88:2 tekrarında
+  10 sn boyunca yalnız 2. ayet, konum 11.1 → 4.x'e döndü.
+- **Denetimler yerinde durur**: oynatıcı ekranında sürgü + düğmeler +
+  tekrar panelin dibine yapışık (`.dock`, sticky), ayet metni üstte kayar.
+  Önce denetimler metnin üstündeydi ve panel ayetin uzunluğuyla büyüyüp
+  küçüldükçe yer değiştiriyordu. Masaüstünde panel ortalı olduğu için
+  gövde 70dvh taban boy alır (42dvh'de Bakara 282 denetimi 81px
+  kaydırıyordu); ölçüldü: 2:282, 2:1, 2:255'te dock aynı yerde. Kur'an
+  sayfasındaki şerit (`ListenBar`) de kaydırırken tepeye yapışık.
 - **Kur'an sayfasının dışında mini oynatıcı var** (`MiniPlayer.vue`,
   kabukta `BottomNav`un üstünde): ne çaldığı (sure, ayet, kârî) yazar,
   duraklatılır, bırakılır ve bir dokunuşla okunan yere dönülür —
@@ -1372,8 +1412,25 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 - Sureden geçiş: `clipsOfSurah()` (`src/content/index.js`). Sure
   başlığında "N kesit" hapı ve sure künyesinde (`SurahInfoSheet`) kart;
   kesiti olmayan surede ikisi de görünmez.
-- Yapısal veri: liste `ItemList`, detay `VideoObject` + kırıntı yolu;
-  site haritasına `/kuran/kiraat/<id>` girer (`generate-sitemap.js`).
+- Kesit sayfası kompakttır: başlık + tek satır künye (kârî · makam · meal),
+  altında TEK SATIR eylem: Ayetleri oku, İndir, Paylaş, YouTube/Instagram
+  (yalnızca ikon). Süre ve tarih sayfada yazmaz (süre oynatıcıda var).
+  "Tamamı" eylemlerde yok, oynatıcı şeridinde duruyor. Ölçüldü: 350px
+  içerik genişliğinde beş düğme tek satır, 338px.
+- **İndir blob ile yapılır**: CDN başka köken, `<a download>` orada yok
+  sayılıp video yeni sekmede açılıyor. `fetch` → blob → indirme; CDN CORS
+  yalnızca `alaturkavakitler.com`a izin veriyor, yerelde (localhost) bu
+  yüzden yeni sekmeye düşer — hata değil. Paylaş: `navigator.share`, yoksa
+  bağlantı panoya.
+- **Video künyesi tek kaynaktan**: `clipVideoObject()` ve `clipDescription()`
+  (`utils/kiraat.js`). Sayfanın JSON-LD'si de site haritasının
+  `<video:video>` uzantısı da onu kullanır; bu yüzden `kiraat.js`
+  `surahInfo`'yu `@/` ile değil göreli yolla içe aktarır (betik Node'da
+  çalışıyor). Kırıntı yolu ayrıca var; site haritasına `/kuran/kiraat/<id>`
+  video bilgisiyle girer.
+- Liste metni ve duyurular yansız/genel üslupla yazılır ("seçilmiş
+  kıraatler"); videoda meal olduğu ayrıca belirtilmez; "sevdiğimiz" gibi birinci çoğul
+  şahıs kullanılmaz (kullanıcı kararı).
 
 ## İçerik Paneli (`/admin`, yalnızca geliştirme)
 

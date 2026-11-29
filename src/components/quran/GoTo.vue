@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { SURAHS } from '@/data/kuranMeta'
 import { pageOfVerse, pageOfSurah, pageOfJuz, clampPage, PAGE_COUNT, juzOfPage } from '@/utils/mushaf'
 
@@ -111,7 +111,46 @@ function suggest(raw) {
   return out
 }
 
+// ── Okunuştan arama ("errahmanirrahim", "yev middin"). Dizin (~190 kB gzip)
+// ve motor ilk aramada yüklenir, sonra bellekte kalır. Rakam içeren sorgu
+// (2:255, s42) ve 4 harften kısası okunuş araması değildir.
+let indexP = null
+const loadIndex = () => (indexP ??= Promise.all([
+  import('@/data/okunus.json'),
+  import('@/utils/okunusSearch'),
+]).then(([data, m]) => ({ index: m.buildIndex(data.default), search: m.search })))
+
+const readHits = ref([])
+let readTimer = null
+watch(text, (q) => {
+  clearTimeout(readTimer)
+  const raw = q.trim()
+  if (/\d/.test(raw) || raw.replace(/\s/g, '').length < 4) { readHits.value = []; return }
+  readTimer = setTimeout(async () => {
+    const { index, search } = await loadIndex()
+    if (text.value.trim() !== raw) return // bu arada başka bir şey yazıldı
+    readHits.value = search(index, raw, 6).map((h) => {
+      const s = SURAHS.find((x) => x.id === h.surah)
+      const page = pageOfVerse(h.surah, h.verse)
+      const from = Math.max(0, h.mark[0] - 24)
+      return {
+        label: verseLabel(s, h.verse),
+        hint: `sayfa ${page}`,
+        page,
+        verse: { surah: h.surah, verse: h.verse },
+        read: {
+          pre: (from ? '…' : '') + h.tx.slice(from, h.mark[0]),
+          hit: h.tx.slice(h.mark[0], h.mark[1]),
+          post: h.tx.slice(h.mark[1], h.mark[1] + 40) + (h.mark[1] + 40 < h.tx.length ? '…' : ''),
+        },
+      }
+    })
+    cursor.value = Math.min(cursor.value, Math.max(0, all.value.length - 1))
+  }, 150)
+})
+
 const items = computed(() => suggest(text.value))
+const all = computed(() => [...items.value, ...readHits.value])
 
 function choose(item) {
   if (!item) return
@@ -122,10 +161,11 @@ function choose(item) {
 }
 
 function onKey(e) {
-  if (!items.value.length) return
-  if (e.key === 'ArrowDown') { cursor.value = (cursor.value + 1) % items.value.length; e.preventDefault() }
-  else if (e.key === 'ArrowUp') { cursor.value = (cursor.value - 1 + items.value.length) % items.value.length; e.preventDefault() }
-  else if (e.key === 'Enter') { choose(items.value[cursor.value]); e.preventDefault() }
+  const list = all.value
+  if (!list.length) return
+  if (e.key === 'ArrowDown') { cursor.value = (cursor.value + 1) % list.length; e.preventDefault() }
+  else if (e.key === 'ArrowUp') { cursor.value = (cursor.value - 1 + list.length) % list.length; e.preventDefault() }
+  else if (e.key === 'Enter') { choose(list[cursor.value]); e.preventDefault() }
   else if (e.key === 'Escape') { openList.value = false }
 }
 
@@ -136,7 +176,7 @@ function onInput() {
 
 // Seçenek listesi tıklamayla kapanmasın diye blur geciktirilir.
 const onBlur = () => setTimeout(() => { openList.value = false }, 120)
-const onFocus = () => { if (items.value.length) openList.value = true }
+const onFocus = () => { if (all.value.length) openList.value = true }
 </script>
 
 <template>
@@ -152,7 +192,7 @@ const onFocus = () => { if (items.value.length) openList.value = true }
       class="goto-input"
       type="text"
       inputmode="text"
-      placeholder="bakara 255 · 2:255 · s42 · c5"
+      placeholder="bakara 255 · 2:255 · s42 · errahmanirrahim"
       autocomplete="off"
       spellcheck="false"
       @input="onInput"
@@ -161,18 +201,22 @@ const onFocus = () => { if (items.value.length) openList.value = true }
       @blur="onBlur"
     />
 
-    <ul v-if="openList && items.length" class="goto-list">
-      <li v-for="(it, i) in items" :key="it.label + it.page">
-        <button
-          class="goto-item"
-          :class="{ on: i === cursor }"
-          @mousedown.prevent="choose(it)"
-          @mouseenter="cursor = i"
-        >
-          <span class="goto-label">{{ it.label }}</span>
-          <span class="goto-hint">{{ it.hint }}</span>
-        </button>
-      </li>
+    <ul v-if="openList && all.length" class="goto-list">
+      <template v-for="(it, i) in all" :key="it.label + it.page + (it.read ? 'r' : '')">
+        <li v-if="it.read && i === items.length" class="goto-head" aria-hidden="true">Okunuştan</li>
+        <li>
+          <button
+            class="goto-item"
+            :class="{ on: i === cursor, 'goto-item--read': it.read }"
+            @mousedown.prevent="choose(it)"
+            @mouseenter="cursor = i"
+          >
+            <span class="goto-label">{{ it.label }}</span>
+            <span class="goto-hint">{{ it.hint }}</span>
+            <span v-if="it.read" class="goto-read">{{ it.read.pre }}<mark>{{ it.read.hit }}</mark>{{ it.read.post }}</span>
+          </button>
+        </li>
+      </template>
     </ul>
   </div>
 </template>
@@ -249,5 +293,17 @@ const onFocus = () => { if (items.value.length) openList.value = true }
 
 .goto-item.on { background: var(--accent-ui); color: #fff; }
 .goto-hint { font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; }
+.goto-head {
+  padding: 0.45rem 0.55rem 0.15rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.goto-item--read { flex-wrap: wrap; }
+.goto-read { flex-basis: 100%; font-size: 0.72rem; line-height: 1.4; color: var(--text-muted); }
+.goto-read mark { background: none; color: var(--text); font-weight: 600; }
+.goto-item.on .goto-read,
+.goto-item.on .goto-read mark { color: #fff; }
 .goto-item.on .goto-hint { color: #fff; opacity: 0.75; }
 </style>

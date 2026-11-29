@@ -1,12 +1,13 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { DateTime } from 'luxon'
 import { getItem, getList } from '@/content'
 import { infoOf } from '@/data/surahInfo'
 import { useSeo, seoBreadcrumb, SEO_SITE } from '@/composables/useSeo'
 import VerticalPlayer from '@/components/kiraat/VerticalPlayer.vue'
-import { clipTitle, surahName, rangeLabel, durationLabel, readLink, clipLink, CLIPS_TAB } from '@/utils/kiraat'
+import {
+  clipTitle, clipDescription, clipVideoObject, surahName, rangeLabel, readLink, clipLink, CLIPS_TAB,
+} from '@/utils/kiraat'
 
 const route = useRoute()
 const clip = computed(() => getItem('kiraatler', route.params.id))
@@ -17,16 +18,18 @@ const others = computed(() => getList('kiraatler').filter((c) => c.id !== clip.v
 const sameSurah = computed(() => others.value.filter((c) => c.surah === clip.value?.surah))
 const rest = computed(() => others.value.filter((c) => c.surah !== clip.value?.surah))
 
-const date = computed(() =>
-  clip.value?.date ? DateTime.fromISO(clip.value.date).setLocale('tr').toFormat('d LLLL yyyy') : '')
+const meta = computed(() => {
+  const c = clip.value
+  return c ? [c.reciter, c.makam && `${c.makam} makamı`, c.translations && `Meal: ${c.translations}`].filter(Boolean) : []
+})
 
 const links = computed(() => {
   const c = clip.value
   if (!c) return []
+  // Kıraatin tamamı burada yok: oynatıcı şeridinin sağında zaten duruyor.
   return [
-    c.source && { href: c.source, label: 'Kıraatin tamamı', sub: 'Kaynağa git' },
-    c.youtube && { href: c.youtube, label: 'YouTube', sub: 'Kanalda izle' },
-    c.instagram && { href: c.instagram, label: 'Instagram', sub: 'Gönderiyi aç' },
+    c.youtube && { href: c.youtube, label: 'YouTube', icon: 'yt' },
+    c.instagram && { href: c.instagram, label: 'Instagram', icon: 'ig' },
   ].filter(Boolean)
 })
 
@@ -38,33 +41,54 @@ const playerLink = computed(() => {
   return null
 })
 
-const description = computed(() => {
+// ── İndir: CDN başka bir kökende, `<a download>` orada yok sayılıp video
+// yeni sekmede açılıyor. Dosya blob olarak alınır (CDN CORS izni veriyor);
+// alınamazsa (ör. yerel geliştirme, izin yok) video yeni sekmede açılır.
+const downloading = ref(false)
+async function download() {
   const c = clip.value
-  if (!c) return ''
-  return `${clipTitle(c)} — ${c.reciter}${c.makam ? `, ${c.makam} makamı` : ''}. Arapça metin ile Türkçe ve İngilizce meal ekranda.`
-})
+  if (downloading.value) return
+  downloading.value = true
+  try {
+    const res = await fetch(c.video)
+    if (!res.ok) throw new Error(res.status)
+    const url = URL.createObjectURL(await res.blob())
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${c.id}.mp4` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    window.open(c.video, '_blank', 'noopener')
+  } finally {
+    downloading.value = false
+  }
+}
+
+// ── Paylaş: sistem paylaşımı, yoksa bağlantı panoya.
+const copied = ref(false)
+async function share() {
+  const c = clip.value
+  const url = `${SEO_SITE.url}${clipLink(c)}`
+  if (navigator.share) {
+    try { await navigator.share({ title: clipTitle(c), text: clipDescription(c), url }) } catch { /* vazgeçildi */ }
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 2000)
+  } catch { /* pano izni yok */ }
+}
 
 useSeo({
   title,
-  description,
+  description: computed(() => (clip.value ? clipDescription(clip.value) : '')),
   path: computed(() => `/kuran/kiraat/${route.params.id}`),
   jsonLd: computed(() => {
     const c = clip.value
     if (!c) return []
     return [
       seoBreadcrumb([{ name: "Kur'an", path: '/kuran' }, { name: clipTitle(c), path: clipLink(c) }]),
-      {
-        '@context': 'https://schema.org',
-        '@type': 'VideoObject',
-        name: clipTitle(c),
-        description: description.value,
-        thumbnailUrl: c.poster,
-        contentUrl: c.video,
-        uploadDate: c.date,
-        ...(c.duration && { duration: `PT${Math.floor(c.duration / 60)}M${Math.round(c.duration % 60)}S` }),
-        inLanguage: 'ar',
-        publisher: { '@id': SEO_SITE.orgId },
-      },
+      { ...clipVideoObject(c, SEO_SITE.url), publisher: { '@id': SEO_SITE.orgId } },
     ]
   }),
 })
@@ -84,24 +108,33 @@ useSeo({
       />
 
       <header class="head">
-        <h1>{{ surahName(clip) }} <span class="range">{{ rangeLabel(clip) }}</span></h1>
-        <p v-if="info" class="ar" lang="ar">{{ info.arabic }}</p>
-        <dl class="facts">
-          <div><dt>Kârî</dt><dd>{{ clip.reciter }}</dd></div>
-          <div v-if="clip.makam"><dt>Makam</dt><dd>{{ clip.makam }}</dd></div>
-          <div v-if="clip.translations"><dt>Meal</dt><dd>{{ clip.translations }}</dd></div>
-          <div v-if="clip.duration"><dt>Süre</dt><dd>{{ durationLabel(clip.duration) }}</dd></div>
-          <div v-if="date"><dt>Tarih</dt><dd>{{ date }}</dd></div>
-        </dl>
+        <h1>{{ surahName(clip) }} <span class="range">{{ rangeLabel(clip) }}</span>
+          <span v-if="info" class="ar" lang="ar">{{ info.arabic }}</span></h1>
+        <p class="meta">{{ meta.join(' · ') }}</p>
         <p v-if="clip.note" class="note">{{ clip.note }}</p>
       </header>
 
       <div class="actions">
         <RouterLink :to="readLink(clip)" class="action main">
-          <span>Ayetleri oku</span><small>{{ surahName(clip) }} {{ rangeLabel(clip) }} · Kur'an</small>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13" /></svg>
+          Ayetleri oku
         </RouterLink>
-        <a v-for="l in links" :key="l.href" :href="l.href" class="action" target="_blank" rel="noopener">
-          <span>{{ l.label }} ↗</span><small>{{ l.sub }}</small>
+        <button type="button" class="action" :disabled="downloading" @click="download">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>
+          {{ downloading ? 'İndiriliyor…' : 'İndir' }}
+        </button>
+        <button type="button" class="action" @click="share">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4" /></svg>
+          {{ copied ? 'Kopyalandı' : 'Paylaş' }}
+        </button>
+        <!-- Marka bağlantıları yalnızca ikon: altı düğme tek satıra sığsın. -->
+        <a
+          v-for="l in links" :key="l.href" :href="l.href" class="action" :class="{ icon: l.icon }"
+          target="_blank" rel="noopener" :aria-label="l.label" :title="l.label"
+        >
+          <svg v-if="l.icon === 'yt'" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z" /></svg>
+          <svg v-else-if="l.icon === 'ig'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" stroke="none" /></svg>
+          <template v-else>{{ l.label }} ↗</template>
         </a>
       </div>
 
@@ -130,34 +163,33 @@ useSeo({
 .back { display: inline-block; margin-bottom: 0.75rem; color: var(--text-muted); font-size: 0.85rem; text-decoration: none; }
 .back:hover { color: var(--text); }
 
-.head { max-width: 32rem; margin: 1rem auto 0; }
-.head h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.head { max-width: 32rem; margin: 0.9rem auto 0; }
+.head h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; margin: 0; font-size: 1.25rem; font-weight: 600; }
 .range { font-weight: 400; color: var(--text-muted); }
-.ar { margin: 0.1rem 0 0; font-size: 1.2rem; color: var(--text-muted); }
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  gap: 0.6rem 1rem;
-  margin: 0.9rem 0 0;
-}
-.facts dt { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-.facts dd { margin: 0.1rem 0 0; font-size: 0.88rem; }
-.note { margin: 0.9rem 0 0; line-height: 1.6; font-size: 0.9rem; }
+.ar { margin-left: auto; font-size: 1.15rem; font-weight: 400; color: var(--text-muted); }
+.meta { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.note { margin: 0.7rem 0 0; line-height: 1.6; font-size: 0.9rem; }
 
-.actions { display: grid; gap: 0.5rem; max-width: 32rem; margin: 1.1rem auto 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.35rem; max-width: 32rem; margin: 0.8rem auto 0; }
 .action {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.7rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 999px;
+  background: transparent;
   color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
   text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .action:hover { border-color: var(--accent-ui); }
-.action.main { border-left: 3px solid var(--accent-ui); }
-.action small { color: var(--text-muted); font-size: 0.72rem; }
+.action:disabled { opacity: 0.6; cursor: progress; }
+.action.icon { width: 2.1rem; height: 2.1rem; padding: 0; justify-content: center; }
+.action.main { border-color: var(--accent-ui); color: var(--accent-ui); }
 
 .more { max-width: 32rem; margin: 1.6rem auto 0; }
 .more h2 { margin: 0 0 0.6rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }

@@ -155,7 +155,12 @@ function onPlay() {
 
 /* Şerit sayfanın DİBİNDE ve akışta: üstüne binen bir çubuk olsaydı
    mushafın son satırını örterdi. */
+/* Kaydırırken tepede kalır: takip açıkken sayfa okunan ayete kayıyor ve
+   şerit ekrandan çıkınca duraklatmak için başa dönmek gerekiyordu. */
 .listen {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 0.6rem;

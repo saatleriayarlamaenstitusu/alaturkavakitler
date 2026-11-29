@@ -13,22 +13,22 @@ const open = ref(false)
 const native = typeof HTMLElement.prototype.showPopover === 'function'
 const router = useRouter()
 const saved = useSavedVersesStore()
-const copyButton = ref(null)
-const feedback = ref('')
+const firstOption = ref(null)
 const manualText = ref('')
+const done = ref('') // kısa onay: 'copy' | 'share'
+let doneTimer
 
 const title = computed(() => {
   const { name, surah, verse } = props.ayah
   return verseRef(name || surahById(surah)?.name || '', surah, verse)
 })
 const isSaved = computed(() => saved.has(props.ayah.surah, props.ayah.verse))
-const shareText = computed(() => [
-  props.ayah.ar,
-  ...Object.entries(props.ayah.trs ?? {})
-    .filter(([, translation]) => translation)
-    .map(([id, translation]) => [translation, authorById(id)?.name].filter(Boolean).join(' — ')),
-  title.value,
-].join('\n\n'))
+// Açık meallerin metni, birden çoksa mütercim adıyla.
+const meals = computed(() => Object.entries(props.ayah.trs ?? {})
+  .filter(([, translation]) => translation)
+  .map(([id, translation]) => [translation, authorById(id)?.name].filter(Boolean).join(' — ')))
+const mealText = computed(() => [...meals.value, title.value].join('\n\n'))
+const bothText = computed(() => [props.ayah.ar, ...meals.value, title.value].join('\n\n'))
 
 // Aynı konum hesabı yerel popover ve eski tarayıcı yolu için kullanılır.
 function position() {
@@ -57,12 +57,9 @@ function close(restoreFocus = false) {
   document.removeEventListener('pointerdown', dismissOutside)
   if (restoreFocus) trigger.value?.focus({ preventScroll: true })
 }
-onBeforeUnmount(() => close())
+onBeforeUnmount(() => { close(); clearTimeout(doneTimer) })
 
-async function toggleMenu() {
-  if (open.value) return close(true)
-  feedback.value = ''
-  manualText.value = ''
+async function openPanel() {
   open.value = true
   await nextTick()
   if (!panel.value) return
@@ -71,70 +68,95 @@ async function toggleMenu() {
   window.addEventListener('resize', position)
   window.addEventListener('scroll', onScroll, true)
   if (!native) document.addEventListener('pointerdown', dismissOutside)
-  copyButton.value?.focus({ preventScroll: true })
+  firstOption.value?.focus({ preventScroll: true })
 }
 
 function onToggle(event) {
   if (event.newState === 'closed' && event.target === panel.value) close()
 }
 
-async function copy(value, message) {
-  manualText.value = ''
+function flash(kind) {
+  done.value = kind
+  clearTimeout(doneTimer)
+  doneTimer = setTimeout(() => { done.value = '' }, 1500)
+}
+
+// Pano yazılamazsa metin panelde seçilebilir hâlde gösterilir.
+async function copy(value, kind = 'copy') {
   try {
     await navigator.clipboard.writeText(value)
-    feedback.value = message
+    close(true)
+    flash(kind)
   } catch {
-    feedback.value = 'Panoya kopyalanamadı. Metni seçip kopyalayabilirsiniz.'
     manualText.value = value
+    if (!open.value) await openPanel()
+    else { await nextTick(); position() }
   }
-  await nextTick()
-  if (panel.value) position()
+}
+
+// Meal açık değilse seçenek yok: doğrudan Arapça kopyalanır.
+async function onCopy() {
+  if (open.value) return close(true)
+  manualText.value = ''
+  if (!meals.value.length) return copy(props.ayah.ar)
+  await openPanel()
 }
 
 async function share() {
   const { surah, verse } = props.ayah
   const { href } = router.resolve({ path: '/kuran', query: { a: `${surah}:${verse}` } })
   const url = new URL(href, window.location.origin).href
-  const data = { title: title.value, text: shareText.value, url }
-  feedback.value = ''
-  manualText.value = ''
+  const data = { title: title.value, text: bothText.value, url }
   if (navigator.share && (navigator.canShare?.(data) ?? true)) {
     try {
       await navigator.share(data)
-      close(true)
       return
     } catch (error) {
       if (error.name === 'AbortError') return
     }
   }
-  await copy(`${data.text}\n\n${url}`, 'Ayet ve bağlantısı kopyalandı.')
-}
-
-async function toggleSave() {
-  feedback.value = saved.toggle(props.ayah) ? 'Ayet kaydedildi.' : 'Ayet kayıtlardan çıkarıldı.'
-  await nextTick()
-  if (panel.value) position()
+  manualText.value = ''
+  await copy(`${data.text}\n\n${url}`, 'share')
 }
 </script>
 
 <template>
   <div class="verse-tools">
-    <svg v-if="isSaved" class="bookmark" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" role="img" aria-label="Kaydedildi">
-      <path d="M6 3h12v18l-6-4-6 4z" />
-    </svg>
     <button
       ref="trigger"
       type="button"
-      class="verse-more"
-      :aria-label="`${title} ayet işlemleri`"
-      :aria-expanded="open"
+      class="verse-btn"
+      :aria-label="`${title} kopyala`"
+      :title="done === 'copy' ? 'Kopyalandı' : 'Kopyala'"
+      :aria-expanded="meals.length ? open : undefined"
       :aria-controls="open ? panelId : undefined"
-      @click="toggleMenu"
+      @click="onCopy"
     >
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-        <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
-      </svg>
+      <svg v-if="done === 'copy'" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1" /></svg>
     </button>
+    <button
+      type="button"
+      class="verse-btn"
+      :aria-label="`${title} paylaş`"
+      :title="done === 'share' ? 'Bağlantı kopyalandı' : 'Paylaş'"
+      @click="share"
+    >
+      <svg v-if="done === 'share'" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2" /></svg>
+    </button>
+    <button
+      type="button"
+      class="verse-btn"
+      :class="{ saved: isSaved }"
+      :aria-label="isSaved ? `${title} kayıtlardan çıkar` : `${title} kaydet`"
+      :aria-pressed="isSaved"
+      :title="isSaved ? 'Kayıtlardan çıkar' : 'Kaydet'"
+      @click="saved.toggle(ayah)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" /></svg>
+    </button>
+    <span class="sr-only" role="status">{{ done === 'copy' ? 'Kopyalandı' : done === 'share' ? 'Ayet ve bağlantısı kopyalandı' : '' }}</span>
     <Teleport to="body" :disabled="native">
       <div
         v-if="open"
@@ -143,33 +165,27 @@ async function toggleSave() {
         class="actions"
         :popover="native ? 'auto' : undefined"
         role="group"
-        :aria-label="title"
+        :aria-label="`${title} kopyala`"
         @toggle="onToggle"
         @keydown.esc.stop.prevent="close(true)"
       >
-        <button ref="copyButton" type="button" @click="copy(ayah.ar, 'Ayet kopyalandı.')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1" /></svg>
-          Ayeti kopyala
-        </button>
-        <button type="button" @click="share">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2" /></svg>
-          Paylaş
-        </button>
-        <button type="button" @click="toggleSave">
-          <svg viewBox="0 0 24 24" :class="{ filled: isSaved }" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" /></svg>
-          {{ isSaved ? 'Kayıtlardan çıkar' : 'Kaydet' }}
-        </button>
-        <p class="feedback" role="status">{{ feedback }}</p>
-        <textarea v-if="manualText" :value="manualText" readonly aria-label="Kopyalanacak ayet" rows="4" />
+        <template v-if="meals.length">
+          <button ref="firstOption" type="button" @click="copy(ayah.ar)">Yalnızca Arapça</button>
+          <button type="button" @click="copy(mealText)">Yalnızca meal</button>
+          <button type="button" @click="copy(bothText)">Arapça ve meal</button>
+        </template>
+        <template v-if="manualText">
+          <p class="feedback">Panoya kopyalanamadı. Metni seçip kopyalayabilirsiniz.</p>
+          <textarea :value="manualText" readonly aria-label="Kopyalanacak metin" rows="4" />
+        </template>
       </div>
     </Teleport>
   </div>
 </template>
 
 <style scoped>
-.verse-tools { position: relative; display: flex; align-items: center; justify-content: end; min-width: 2.8rem; }
-.bookmark { position: absolute; inset-inline-start: 0; color: var(--accent-ui); }
-.verse-more {
+.verse-tools { display: flex; align-items: center; justify-content: end; gap: 0.1rem; }
+.verse-btn {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -181,7 +197,19 @@ async function toggleSave() {
   color: var(--text-muted);
   cursor: pointer;
 }
-.verse-more:hover, .verse-more:focus-visible, .verse-more[aria-expanded="true"] { background: var(--surface); }
+.verse-btn:hover, .verse-btn:focus-visible, .verse-btn[aria-expanded="true"] { background: var(--surface); color: var(--text); }
+.verse-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.verse-btn.saved { color: var(--accent-ui); }
+.verse-btn.saved svg { fill: currentColor; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .actions {
   position: fixed;
   inset: auto;
@@ -216,19 +244,7 @@ async function toggleSave() {
   cursor: pointer;
 }
 .actions button:hover, .actions button:focus-visible { background: var(--surface); }
-.actions button svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.actions button svg.filled { fill: currentColor; color: var(--accent-ui); }
-.feedback { margin: 0; color: var(--text-muted); font-size: 0.72rem; }
-.feedback:not(:empty) { margin: 0.35rem 0.5rem; }
+.feedback { margin: 0.35rem 0.5rem; color: var(--text-muted); font-size: 0.72rem; }
 textarea {
   width: 100%;
   box-sizing: border-box;
