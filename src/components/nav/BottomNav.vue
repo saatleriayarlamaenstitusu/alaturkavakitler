@@ -1,9 +1,15 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { SECONDARY_NAV } from '@/data/secondaryNav'
 import NavIcon from './NavIcon.vue'
 import CitySelect from './CitySelect.vue'
 import LogoMotion from '@/components/ui/LogoMotion.vue'
+
+// Kesit sayfası (`/kuran/kiraat/:id`) Kur'an'ın iç içe rotası değil; router
+// onu Kur'an bağlantısına aktif saymıyor. Bölüm, yolun önekinden okunur.
+const route = useRoute()
+const inQuran = computed(() => route.path.startsWith('/kuran/'))
 </script>
 
 <template>
@@ -38,7 +44,7 @@ import LogoMotion from '@/components/ui/LogoMotion.vue'
         <span class="nav-label">Takvim</span>
       </div>
     </RouterLink>
-    <RouterLink to="/kuran" class="nav-link">
+    <RouterLink to="/kuran" class="nav-link" :class="{ 'router-link-active': inQuran }">
       <div class="nav-button">
         <img src="/Icons/Nav/quran.svg" alt="" aria-hidden="true" />
         <span class="nav-label">Kur'an</span>

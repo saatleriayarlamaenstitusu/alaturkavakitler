@@ -18,6 +18,7 @@ CLAUDE.md değil bu dosya değiştirilmeli**, kural tek yerde dursun.
 | `docs/DEGISIKLIKLER.md` | Zaman sıralı mühendislik günlüğü: ne değişti, hangi dosyalar, neden | Oturum başında son 10 madde; **her iş sonunda yazılır** |
 | `ROADMAP.md` | Yapılacaklar, fazlar, açık maddeler | İş seçerken ve bitirince (kutuyu işaretle) |
 | `src/content/yenilikler.json` | **Kullanıcıya** anlatılan değişiklikler | Kullanıcının yaşadığı bir şey değiştiyse |
+| `src/content/kiraatler.json` | Seçme kıraat kesitleri | Kullanıcı genelde `/admin` panelinden ekler |
 | `brand/social/METIN.md` | Metin üslubu (kartlar ve yenilikler) | Kullanıcının göreceği bir cümle yazarken |
 
 **Ayrım önemli:** `CLAUDE.md` zamansızdır — "burası neden böyle".

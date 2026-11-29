@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
+import adminPlugin from './scripts/admin-plugin.js'
 
 // Dev'de service worker'ı etkisizleştirir.
 // test tünelinde daha önce kurulmuş bir production SW, eski app shell'i
@@ -98,6 +99,7 @@ export default defineConfig(({ mode }) => {
   },
   plugins: [
     devServiceWorkerKiller(),
+    adminPlugin(fileURLToPath(new URL('.', import.meta.url))),
     devKuranProxy(env),
     vue(),
     VitePWA({

@@ -154,13 +154,17 @@ export function ensurePageFont(scriptId, page) {
  * Cüz başına ~110 kB ham, ~13 kB sıkıştırılmış; yalnızca okunan cüzün
  * dosyası yüklenir ve bir daha istenmez.
  *
- * Her kelime İKİ glif kodunu birden taşır (`a` = V1, `b` = V2): hat
- * okurken değişiyor, ikinci bir indirme gerektirmemeli.
+ * İki hattın dizimi AYRIDIR: 1421H `juz-NN.json` (kod `b`), 1405H
+ * `v1/juz-NN.json` (kod `a`). Önce tek dizimde iki kod birden tutuluyordu;
+ * ama iki baskı satırları farklı kırıyor (604 sayfanın 535'inde en az bir
+ * satır, 25'inde sayfa sınırı da farklı — ör. 591 V2'de 86:1–87:10, V1'de
+ * 86:1–87:15). Ortak dizim o 25 sayfada sure başlarını silip başka sayfanın
+ * glif kodlarını basıyordu. Hat değişince o hattın cüz dosyası bir kez iner.
  *
  * API yalnızca YEDEK: depoda olmayan bir cüz (veri güncellenmeden yeni
  * bir sayfa biçimi eklenirse) ya da bir yükleme hatası durumunda.
  */
-const juzFiles = import.meta.glob('../data/mushaf/juz-*.json')
+const juzFiles = import.meta.glob(['../data/mushaf/juz-*.json', '../data/mushaf/v1/juz-*.json'])
 const juzCache = new Map()
 
 function juzOf(page) {
@@ -169,8 +173,8 @@ function juzOf(page) {
   return juz
 }
 
-async function localLines(page) {
-  const name = `../data/mushaf/juz-${String(juzOf(page)).padStart(2, '0')}.json`
+async function localLines(page, v1) {
+  const name = `../data/mushaf/${v1 ? 'v1/' : ''}juz-${String(juzOf(page)).padStart(2, '0')}.json`
   const loader = juzFiles[name]
   if (!loader) return null
   if (!juzCache.has(name)) juzCache.set(name, loader().then((m) => m.default ?? m))
@@ -205,10 +209,14 @@ function headerLines(starts, firstLineOf, usedLines) {
   return marks
 }
 
-/** Yedek yol: aynı biçimi API'den kurar. */
-async function remoteLines(page) {
-  const url = `${API}/verses/by_page/${page}?words=true&per_page=50`
-    + '&word_fields=line_number,code_v1,code_v2'
+/**
+ * Yedek yol: aynı biçimi API'den kurar. QDC ucu baskıyı `mushaf` ile seçer
+ * (1 = 1421H, 2 = 1405H); yanıt komşu sayfanın ayetlerini de içerebildiği
+ * için kelimeler kendi `page_number`ına göre süzülür.
+ */
+async function remoteLines(page, v1) {
+  const url = `https://api.qurancdn.com/api/qdc/verses/by_page/${page}?words=true&per_page=60`
+    + `&mushaf=${v1 ? 2 : 1}&word_fields=line_number,page_number,code_v1,code_v2`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Mushaf dizimi alınamadı (HTTP ${res.status})`)
   const data = await res.json()
@@ -219,10 +227,10 @@ async function remoteLines(page) {
   const starts = []
   for (const v of data.verses ?? []) {
     const [surah, verse] = v.verse_key.split(':').map(Number)
-    if (verse === 1) starts.push(surah)
     for (const w of v.words ?? []) {
       const n = w.line_number
-      if (!n) continue
+      if (!n || w.page_number !== page) continue
+      if (verse === 1 && w.position === 1) starts.push(surah)
       usedLines.add(n)
       if (!firstLineOf.has(surah) || n < firstLineOf.get(surah)) firstLineOf.set(surah, n)
       if (!rows.has(n)) rows.set(n, [])
@@ -245,16 +253,16 @@ async function remoteLines(page) {
 /**
  * Sayfanın satırları, seçili hattın glifleriyle.
  *
- * Depodaki kayıt hattan bağımsız (iki kod birden); seçim burada yapılır,
- * böylece hat değiştirmek yeni bir yükleme değil yalnızca yeniden çizim.
+ * Her hattın kendi dizimi var; hat değişince o hattın cüz dosyası yüklenir.
  */
 export async function pageLines(page, scriptId) {
-  const key = scriptById(scriptId).code === 'code_v1' ? 'a' : 'b'
+  const v1 = scriptById(scriptId).code === 'code_v1'
+  const key = v1 ? 'a' : 'b'
   let raw = null
   try {
-    raw = await localLines(page)
+    raw = await localLines(page, v1)
   } catch { /* yedek yola düş */ }
-  if (!raw) raw = await remoteLines(page)
+  if (!raw) raw = await remoteLines(page, v1)
   return raw.map((l) => (l.kind === 'text'
     ? { ...l, words: l.words.map((w) => ({ g: w[key] ?? '', e: w.e, s: w.s, v: w.v })) }
     : l))

@@ -13,6 +13,7 @@ import { QURAN_SHORTCUTS } from '@/data/quranShortcuts'
 import GoTo from '@/components/quran/GoTo.vue'
 import MushafView from '@/components/quran/MushafView.vue'
 import SavedVerses from '@/components/quran/SavedVerses.vue'
+import ClipGrid from '@/components/kiraat/ClipGrid.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import HatimForm from '@/components/quran/HatimForm.vue'
 import HatimPanel from '@/components/quran/HatimPanel.vue'
@@ -67,6 +68,13 @@ const TABS = [
     id: 'kaydedilenler',
     label: 'Kaydedilen Ayetler',
     icon: 'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z',
+  },
+  // Seçme kıraatler: kısa kıraat videoları. Okumayla aynı bölümde, çünkü
+  // her kesit bir ayet aralığıdır ve oradan ayetlere geçilir.
+  {
+    id: 'kiraatler',
+    label: 'Seçme Kıraatler',
+    icon: 'M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5zm2.6 5.7v7.6l6.3-3.8z',
   },
 ]
 const tab = ref(TABS.find((t) => t.id === route.query.b)?.id ?? 'oku')
@@ -401,6 +409,8 @@ watch([page, tab, reading, focusVerse], ([p, t, h, f]) => {
       b: t === 'oku' ? undefined : t,
       h: h ?? undefined,
       a: f ? `${f.surah}:${f.verse}` : undefined,
+      // Kesit süzgeci yalnızca kendi sekmesinde anlamlı.
+      sure: t === 'kiraatler' ? route.query.sure : undefined,
     },
   })
 })
@@ -545,6 +555,7 @@ function goShortcut(sc) {
     </template>
 
     <HatimPanel v-else-if="tab === 'hatim'" @read="openHatim" />
+    <ClipGrid v-else-if="tab === 'kiraatler'" />
     <SavedVerses v-else @open="openSavedVerse" />
 
     <ReciterSheet

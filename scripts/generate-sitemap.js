@@ -47,8 +47,20 @@ function loadContentUrls() {
   return urls
 }
 
+// Seçme kıraatler Kur'an bölümünün altında: /kuran/kiraat/<id>
+function loadClipUrls() {
+  try {
+    const items = JSON.parse(readFileSync(join(ROOT, 'src/content/kiraatler.json'), 'utf-8'))
+    return items.filter((c) => c?.id).map((c) => ({
+      path: `/kuran/kiraat/${c.id}`, changefreq: 'yearly', priority: '0.5', lastmod: c.date || undefined,
+    }))
+  } catch {
+    return []
+  }
+}
+
 const today = new Date().toISOString().slice(0, 10)
-const routes = [...STATIC_ROUTES, ...loadContentUrls()]
+const routes = [...STATIC_ROUTES, ...loadContentUrls(), ...loadClipUrls()]
 
 const body = routes
   .map((r) => {

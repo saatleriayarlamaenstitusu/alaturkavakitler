@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { infoOf } from '@/data/surahInfo'
 import { suraNameGlyph } from '@/utils/qpc'
+import { clipsOfSurah } from '@/content'
 
 /**
  * Sure başlığı — iki görünümün ortak bloğu.
@@ -26,6 +27,8 @@ const emit = defineEmits(['info', 'play'])
 
 const info = computed(() => infoOf(props.surah))
 const title = computed(() => info.value?.name ?? props.name)
+// Seçme kıraatlerde bu sureden kesit varsa künyenin sonunda bir geçiş.
+const clips = computed(() => clipsOfSurah(props.surah).length)
 </script>
 
 <template>
@@ -48,6 +51,10 @@ const title = computed(() => info.value?.name ?? props.name)
            Künyenin sonunda, bilgi düğmesinin yanında duruyor. -->
       <button class="sh-play" aria-label="Sureyi başından dinle" @click="emit('play', surah)">▶</button>
       <button class="sh-info" aria-label="Sure hakkında" @click="emit('info', surah)">i</button>
+      <RouterLink
+        v-if="clips" class="sh-clips" :to="`/kuran?b=kiraatler&sure=${surah}`"
+        :aria-label="`Bu sureden ${clips} kıraat kesiti`" title="Bu sureden kesitler"
+      >{{ clips }} kesit</RouterLink>
     </div>
   </div>
 </template>
@@ -129,6 +136,22 @@ const title = computed(() => info.value?.name ?? props.name)
 
 .sh-play:hover,
 .sh-info:hover { border-color: var(--accent-ui); color: var(--text); }
+
+.sh-clips {
+  flex: 0 0 auto;
+  height: 1.15rem;
+  padding: 0 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.sh-clips:hover { border-color: var(--accent-ui); color: var(--text); }
 
 /* Üçgen yuvarlağın içinde optik olarak sola kaçıyor. */
 .sh-play { font-size: 0.5rem; font-style: normal; padding-left: 0.08em; }

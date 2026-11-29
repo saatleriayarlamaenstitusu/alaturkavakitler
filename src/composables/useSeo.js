@@ -24,19 +24,27 @@ function upsertCanonical(href) {
   el.setAttribute('href', href)
 }
 
-function clearJsonLd() {
-  document.head
-    .querySelectorAll('script[data-seo-jsonld]')
-    .forEach((el) => el.remove())
+// Her `useSeo` çağrısı kendi bloklarını bir sahip kimliğiyle işaretler ve
+// yalnızca onları siler. Uygulama içi geçişte yeni sayfanın bloğu, eski
+// sayfanın `onUnmounted`ından ÖNCE yazılıyor; eskisi her şeyi silerse yeni
+// sayfa yapısal verisiz kalıyordu (ölçüldü: liste → detay geçişinde yalnızca
+// statik graf kalıyordu).
+// Yeni sayfa yazarken önceki sayfanın kalıntısını da temizler, böylece
+// sırayla gelen iki sayfanın blokları üst üste binmez.
+let seq = 0
+
+function clearJsonLd(owner) {
+  const sel = owner ? `script[data-seo-jsonld="${owner}"]` : 'script[data-seo-jsonld]'
+  document.head.querySelectorAll(sel).forEach((el) => el.remove())
 }
 
-function applyJsonLd(blocks) {
+function applyJsonLd(blocks, owner) {
   clearJsonLd()
   for (const block of blocks) {
     if (!block) continue
     const el = document.createElement('script')
     el.type = 'application/ld+json'
-    el.setAttribute('data-seo-jsonld', '')
+    el.setAttribute('data-seo-jsonld', owner)
     el.textContent = JSON.stringify(block)
     document.head.appendChild(el)
   }
@@ -48,6 +56,7 @@ function applyJsonLd(blocks) {
  *   title: markanın önüne gelir; boşsa yalnız marka adı. Ana sayfada suffix eklenmez (isHome).
  */
 export function useSeo(opts = {}) {
+  const owner = String(++seq)
   const stop = watchEffect(() => {
     const title = unref(opts.title)
     const description = unref(opts.description)
@@ -69,15 +78,15 @@ export function useSeo(opts = {}) {
     // JSON-LD yapısal veri (tek obje veya dizi)
     const jsonLd = unref(opts.jsonLd)
     if (jsonLd) {
-      applyJsonLd(Array.isArray(jsonLd) ? jsonLd : [jsonLd])
+      applyJsonLd(Array.isArray(jsonLd) ? jsonLd : [jsonLd], owner)
     } else {
-      clearJsonLd()
+      clearJsonLd(owner)
     }
   })
 
   onUnmounted(() => {
     stop()
-    clearJsonLd()
+    clearJsonLd(owner)
   })
 }
 

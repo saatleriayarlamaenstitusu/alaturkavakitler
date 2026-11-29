@@ -59,8 +59,8 @@ useSeo({
           </div>
         </div>
 
-        <!-- Sitenin dışında iki bağımsız uygulama var: Chrome eklentisi
-             ve Linux masaüstü uygulaması. Ziyaretçinin bunlara tek
+        <!-- Sitenin dışında üç bağımsız uygulama var: Chrome eklentisi,
+             Linux masaüstü uygulaması ve takvim oluşturucu. Ziyaretçinin bunlara tek
              bölümden ulaşabilmesi için "Diğer Uygulamalar" altında toplandı. -->
         <div class="credits-item">
           <b>Diğer Uygulamalar</b>
@@ -101,6 +101,23 @@ useSeo({
                 GitHub’da incele ve kur
               </a>
               <span class="store-note"><strong>Linux (GNOME / GTK4) için yerel uygulama.</strong></span>
+            </div>
+            <div class="app-entry">
+              <span class="app-title">Takvim Oluşturucu</span>
+              <p class="app-desc">
+                Fotoğraflarınızla hicri ya da miladi yıllık masa veya duvar takvimi tasarlayın; PDF ya da görsel olarak indirip bastırın.
+              </p>
+              <a
+                class="store-btn"
+                href="https://designtools.abdullahog.uk/calendargenerator/"
+                target="_blank"
+                rel="noopener"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+                </svg>
+                Takvimini tasarla
+              </a>
             </div>
           </div>
         </div>

@@ -33,14 +33,21 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const API = 'https://api.quran.com/api/v4'
+// Varsayılan hat 1421H (QCF V2), dizin de onun sayfalamasıyla üretilir.
+// v4 ucu `page_number`ı 1405H (V1) sayfalamasıyla veriyor; iki baskı 25
+// sayfada ayrışıyor (121–123, 144, 532–534, 565–599; ör. 591 V2'de
+// 86:1–87:10, V1'de 86:1–87:15). Dizin V1, satır dizimi V2 olunca o
+// sayfalarda sure başları kayboluyor ve gezinme birkaç ayet şaşıyordu.
+// QDC ucu `mushaf` parametresini tanıyor: 1 = QCF V2, 2 = QCF V1.
+const API = 'https://api.qurancdn.com/api/qdc'
+const MUSHAF = 1
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function chapter(id) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(
-      `${API}/verses/by_chapter/${id}?per_page=300&fields=page_number,juz_number`)
+      `${API}/verses/by_chapter/${id}?per_page=300&mushaf=${MUSHAF}&fields=page_number,juz_number`)
     if (res.status === 429) { await sleep(5000); continue }
     if (!res.ok) throw new Error(`sure ${id} → HTTP ${res.status}`)
     const body = await res.json()

@@ -32,11 +32,11 @@ Alaturka saat: son akşam (güneş batımı) ezanından geçen süre.
 
 ### CMS / İçerik
 - **Karar:** Directus yok. İçerik repoda JSON (`src/content/*.json`); düzenleme
-  için geliştirmede çalışan bir `/admin` sayfası yazılacak — Vite geliştirme
+  için geliştirmede çalışan bir `/admin` sayfası VAR (aşağıda "İçerik Paneli") — Vite geliştirme
   sunucusuna eklenen bir uç nokta dosyayı doğrudan diske yazar, commit elle
   atılır. Üretim derlemesinde ne sayfa ne uç nokta bulunur.
 - Sunucu, veritabanı, token yok. `git diff` içerik incelemesi yerine geçer.
-- Yönetilecekler: yenilikler, saat üzerine yazıları, widget ön tanımları,
+- Yönetilenler: seçme kıraatler, yenilikler, saat üzerine yazıları. Sırada: widget ön tanımları,
   ileride kıraat kesitlerinin künyesi.
 
 ### PWA
@@ -547,6 +547,19 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 
 ---
 
+## Takvim Oluşturucu
+
+- Bu depoda DEĞİL: `~/git/designtools/source/calendargenerator/`,
+  yayında `designtools.abdullahog.uk/calendargenerator/`. Mimari ve ölçülmüş
+  kararlar o deponun `CLAUDE.md`sinde.
+- Buradan iki yönlendirme var: `public/_redirects` (301, doğrudan gelen
+  istek) ve router'daki `/takvim-olustur` satırı (uygulama içi geçiş —
+  SPA sunucuya gitmediği için `_redirects` orada devreye girmez). Araca
+  giriş Hakkında sayfasının "Diğer Uygulamalar" bölümündedir (takvim
+  sayfasından kaldırıldı); bağlantı doğrudan dış adrese gider.
+- O taraf iki dosyayı buradan kopyaladı: `src/data/shareFonts.js` ve
+  `src/data/publicHolidays.js`. Bunlar değişirse orada da güncelle.
+
 ## Derin Bağlantılar (SPA yönlendirmesi)
 
 - Uygulama history modunda çalışıyor; `/kuran`, `/vakitler` gibi
@@ -576,8 +589,12 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   bağlanır (`SEO_SITE.orgId`, `SEO_SITE.siteId`). Aynı varlık iki kez
   tarif edilirse ayrı varlıklar sayılabilir.
 - Sayfa bazlı bloklar `useSeo({ jsonLd })` ile çalışma anında eklenir ve
-  `data-seo-jsonld` işaretini taşır; rota değişince yalnızca o işaretli
-  olanlar silinir, statik graf yerinde kalır.
+  `data-seo-jsonld="<sahip>"` işaretini taşır; rota değişince yalnızca o işaretli
+  olanlar silinir, statik graf yerinde kalır. **Her sayfa yalnızca KENDİ
+  bloklarını siler**: uygulama içi geçişte yeni sayfa bloğunu eski sayfanın
+  `onUnmounted`ından önce yazıyor; eskisi hepsini silince yeni sayfa
+  yapısal verisiz kalıyordu (ölçüldü: liste → detay sonrası yalnızca
+  statik graf vardı, düzeltmeden sonra BreadcrumbList + VideoObject).
 - Kırıntı yolu tek yerden üretilir: `seoBreadcrumb([{ name, path }])` —
   ana sayfa basamağını kendisi ekler. Hangi sayfada ne var: ana sayfa
   WebPage; saat/vakitler/takvim/hakkında/amentü BreadcrumbList; yazı
@@ -669,7 +686,8 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 - Rota `/kuran`, alt gezinmenin BEŞİNCİ birincil girişi (ikon
   `public/Icons/Nav/quran.svg`, diğer dördüyle aynı dil: beyaz dolgu,
   kontur yok, CSS filtresiyle boyanıyor). Üstte **Serbest okuma**,
-  **Hatimlerim** ve **Kaydedilen Ayetler** sekmeleri bulunur.
+  **Hatimlerim**, **Kaydedilen Ayetler** ve **Seçme Kıraatler** sekmeleri
+  bulunur (ayrıntı: "Seçme Kıraatler" bölümü).
 - **Ayet ayet** görünümünde üç nokta imleç ayetin üzerine geldiğinde,
   dokunmatik ekranda ayete dokunulduğunda veya düğme klavyeyle odaklandığında
   görünür. İkonlu işlem paneli düğmenin yanında açılır ve ekranın altında
@@ -685,6 +703,13 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   her satır `[sure, ilk ayet, ayet sayısı]`. `scripts/export-mushaf-pages.js`
   üretir ve üretirken 604 sayfanın hepsinde "ayetler gerçekten ardışık mı"
   diye doğrular — üç sayıdan listeyi geri kurup ham veriyle karşılaştırır.
+- **Dizin 1421H (V2) sayfalamasıdır** — varsayılan hat o. QDC ucundan
+  `mushaf=1` ile üretilir; v4'ün `page_number`ı 1405H'ye göreydi ve 25
+  sayfada dizimle çelişiyordu (gezinme, meal listesi ve sayfa çevirme
+  birkaç ayet şaşıyordu). Ölçüldü: dizin ↔ 1421H dizimi 604 sayfada 0
+  uyuşmazlık. 1405H seçen okur o 25 sayfada kendi baskısının dizimini
+  görür, meal listesi ise dizinden (1421H) gelir — birkaç ayetlik fark
+  bilinçli olarak kabul edildi.
 - **Dizin quran.com'dan (Medine mushafı) üretiliyor, Açık Kuran'dan DEĞİL.**
   Sebebi ölçüldü: Açık Kuran'ın `page` alanı tutarsız — Fatiha 0, Bakara 1–5
   → 1, Kehf 292, Yasin 439, Mülk 561 (hepsi bir eksik), ama Adiyat 599,
@@ -772,8 +797,22 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   sıkıştırılmış; yalnızca okunan cüzün dosyası yüklenir
   (`import.meta.glob` ile 30 ayrı parça). Ölçüldü: 293. sayfa açılırken
   **sıfır API isteği**.
-  - Her kelime İKİ glif kodunu birden taşır (`a` = V1, `b` = V2); hat
-    değiştirmek yeni bir indirme değil, yalnızca yeniden çizim.
+  - **İki hattın dizimi AYRIDIR**: 1421H `juz-NN.json` (kod `b`), 1405H
+    `v1/juz-NN.json` (kod `a`). Önce tek dizimde iki kod birden vardı ve
+    bu yanlıştı: iki baskı satırları farklı kırıyor (604 sayfanın 535'inde
+    en az bir satır), 25'inde SAYFA sınırı da farklı (121–123, 144,
+    532–534, 565–599; ör. 591 V2'de 86:1–87:10, V1'de 86:1–87:15).
+  - **v4 `by_page` ucu iki baskıyı karıştırıyor**: ayetleri 1405H'ye göre
+    seçiyor, kelimelerin `line_number`/`page_number`ını 1421H'ye göre
+    veriyor. Süzülmeden kullanıldığında o 25 sayfada sonraki sayfanın son
+    satırları 1–2. satırlara oturup sure adı ve besmeleyi siliyor, başka
+    sayfanın fontuyla çizildiği için de yanlış harf basıyordu (kullanıcı
+    bildirdi, 591'de ölçüldü). Üretim artık QDC ucundan, baskı açıkça
+    seçilerek (`mushaf=1` V2, `mushaf=2` V1) ve kelimeler KENDİ
+    `page_number`ına göre toplanarak yapılıyor; komşu sayfaların yanıtı da
+    okunuyor. Betik her sayfada okuma sırasını denetler.
+  - Betik sayfa aralığıyla çalıştırılınca cüz dosyasının öbür sayfalarını
+    korur (önce siliyordu).
   - quran.com yalnızca YEDEK yoldur (`remoteLines`) ve aynı biçimi kurar.
 - **Sayfa fontları 113 MB eder, repoya girmez.** Ölçüldü: V2 ~75 MB,
   V1 ~38 MB (ilk sayfalar küçük olduğu için başta 25 MB sanıldı — tek
@@ -1301,6 +1340,62 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   paket yok. Biri değişirse öbürü de değişmeli.
 - Yükleme: `SRC_ROOT=<depo>/.mirror scripts/upload-cdn.sh gorsel/bg`
   (hız sınırı betiğin içinde).
+
+## Seçme Kıraatler
+
+- **Kur'an sayfasının sekmesidir**, menüde (sol ray / üç nokta) YOK —
+  kullanıcı kararı: her kesit bir ayet aralığı ve oradan ayetlere geçiliyor.
+  Liste `/kuran?b=kiraatler` (süzgeç `&sure=87`, `components/kiraat/ClipGrid.vue`),
+  kesit sayfası `/kuran/kiraat/:id` — alt gezinmede Kur'an seçili kalsın diye
+  Kur'an'ın altında. Bu rota Kur'an'ın İÇ İÇE rotası olmadığı için router onu
+  `/kuran` bağlantısına aktif saymıyor; `BottomNav` yolun önekine bakıyor.
+  Eski `/kiraatler` ve `/kiraatler/:id` adresleri yönlendirilir. Veri `src/content/kiraatler.json`: sure + ayet aralığı, kârî,
+  makam, videodaki mealler, video/kapak adresi, süre, kaynak (kıraatin
+  tamamı), YouTube ve Instagram bağlantıları. Başlık `title` verilmezse
+  sure adı + aralıktan kurulur (`utils/kiraat.js`).
+- **Video CDN'de**, depoda değil: `cdn.alaturkavakitler.com/video/kiraat/<id>.mp4`
+  ve `<id>.jpg`; yerel kopya `.mirror/video/kiraat/`. Video YENİDEN
+  KODLANMAZ (metin videonun içinde, bozulmasın): yalnızca
+  `-c copy -movflags +faststart` ile paketlenir — `moov` başa alınınca
+  tarayıcı dosyanın tamamını indirmeden oynatıyor (ölçüldü: moov@36,
+  mdat@89901). İlk iki kesit 39 ve 42 MB.
+- Oynatıcı (`components/kiraat/VerticalPlayer.vue`) ÖZELDİR, Âmentü
+  sayfasındaki ses oynatıcısının dilinde: yuvarlak oynat düğmesi, başlık +
+  kârî, sağda kaynak ("Tamamı" ya da YouTube), ince ilerleme çizgisi
+  (tıklanır ve sürüklenir; dokunma alanı çizgiden geniş), altında süreler,
+  ses ve tam ekran. Videoya dokunmak oynatır/duraklatır; klavyede boşluk,
+  ←/→ 5 sn, m, f. İlerleme rengi `--accent-ui` (`--primary` değil).
+  Tam ekranda şerit videonun altına biner; iPhone'da sarmalayıcı tam ekrana
+  alınamıyor, orada `webkitEnterFullscreen` ile sistem oynatıcısı açılır.
+  Video başlayınca Kur'an kıraati çalıyorsa durur. Kesit sayfası açılınca
+  kendiliğinden oynar (`autoplay`); tarayıcı sesli başlatmayı reddederse sessiz başlar.
+- Sureden geçiş: `clipsOfSurah()` (`src/content/index.js`). Sure
+  başlığında "N kesit" hapı ve sure künyesinde (`SurahInfoSheet`) kart;
+  kesiti olmayan surede ikisi de görünmez.
+- Yapısal veri: liste `ItemList`, detay `VideoObject` + kırıntı yolu;
+  site haritasına `/kuran/kiraat/<id>` girer (`generate-sitemap.js`).
+
+## İçerik Paneli (`/admin`, yalnızca geliştirme)
+
+- `npm run dev` → `http://localhost:5175/admin`. Üç sekme: seçme
+  kıraatler, yenilikler, saat üzerine. "Kaydet" `src/content/<ad>.json`
+  dosyasına yazar (geçici dosya + yer değiştirme); commit elle atılır.
+- Uç noktalar `scripts/admin-plugin.js` (`apply: 'serve'`), sayfa
+  router'da `import.meta.env.DEV` koşuluyla — **üretim paketinde ikisi de
+  yok** (ölçüldü: `dist/`te `__admin` dizgesi 0).
+- **Yalnızca bu makineden** cevap verir: geliştirme sunucusu ağa açık
+  (`server.host: true`) ve uç noktalar diske yazıp komut çalıştırıyor.
+  Ölçüldü: LAN adresinden istek 403.
+- Kayıt öncesi denetim: dizi, her öğede `küçük-harf-tire` kimlik, kimlik
+  tekil. Hatalı istek dosyaya dokunmaz.
+- Kıraat videosu panelden seçilir: `.mirror/video/kiraat/<id>.mp4`'e yazılır,
+  faststart ile paketlenir, kapak karesi ve süre çıkarılır. "Oynatıcıdaki
+  kareyi kapak yap" kapağı o andan yeniden alır. "CDN'e yükle"
+  `scripts/upload-cdn.sh video/kiraat`ı çalıştırır (1 MB/s sınırı betikte);
+  başka bir rclone çalışıyorsa başlamaz.
+- Panel `@/content`i İÇE AKTARMAZ, uç noktadan okur: dosya yazılınca Vite
+  o modülü içe aktaran sayfayı yeniliyor, panel düzenleme ortasında baştan
+  yüklenirdi.
 
 ## Yedekleme
 

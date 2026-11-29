@@ -4,6 +4,8 @@ import { infoOf } from '@/data/surahInfo'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { pageOfSurah } from '@/utils/mushaf'
 import { juzOfPage } from '@/utils/mushaf'
+import { clipsOfSurah } from '@/content'
+import { rangeLabel } from '@/utils/kiraat'
 
 /**
  * Sure künyesi.
@@ -23,6 +25,7 @@ const emit = defineEmits(['close'])
 
 const info = computed(() => (props.surah ? infoOf(props.surah) : null))
 const page = computed(() => (props.surah ? pageOfSurah(props.surah) : null))
+const clips = computed(() => (props.surah ? clipsOfSurah(props.surah) : []))
 
 const facts = computed(() => {
   const i = info.value
@@ -68,6 +71,11 @@ const facts = computed(() => {
         <span class="tdv-main">TDV İslam Ansiklopedisi'nde oku</span>
         <span class="tdv-sub">{{ info.name }} sûresi maddesi ↗</span>
       </a>
+
+      <RouterLink v-if="clips.length" class="tdv" :to="`/kuran?b=kiraatler&sure=${surah}`" @click="emit('close')">
+        <span class="tdv-main">Bu sureden kıraat kesitleri</span>
+        <span class="tdv-sub">{{ clips.map((c) => `${rangeLabel(c)}. ayetler · ${c.reciter}`).join(' — ') }}</span>
+      </RouterLink>
     </div>
   </BottomSheet>
 </template>
@@ -116,6 +124,7 @@ const facts = computed(() => {
 }
 
 .tdv:hover { border-color: var(--accent-ui); }
+.tdv + .tdv { margin-top: 0.5rem; }
 
 .tdv-main { font-size: 0.8rem; }
 

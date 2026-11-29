@@ -17,7 +17,7 @@ const router = useRouter()
 const route = useRoute()
 
 // Görsel oluşturucu kendi tam ekran kabuğuyla gelir.
-const chromeless = computed(() => route.path === '/gorsel-olustur')
+const chromeless = computed(() => ['/gorsel-olustur', '/admin'].includes(route.path))
 
 // Masaüstünde iki kolona bölünen sayfalar daha geniş bir kabuk ister.
 // İşaret burada veriliyor çünkü yalnızca içerik değil, üst ve alt çubuk da

@@ -29,6 +29,60 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-11-29 — Takvim oluşturucu bağlantısı Hakkında'ya taşındı
+**Ne:** Takvim sayfasındaki "Kendi takviminizi tasarlayın" kartı kaldırıldı; araç Hakkında sayfasında "Diğer Uygulamalar" altında üçüncü uygulama olarak duruyor.
+**Dosyalar:** src/pages/CalendarPage.vue, src/pages/AboutPage.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği — araç ayrı bir uygulama (designtools), öbür ikisiyle aynı yerde dursun.
+**Etkisi:** `/takvim-olustur` yönlendirmeleri yerinde.
+
+### 2026-11-29 — Kıraat kesiti açılınca kendiliğinden oynar
+**Ne:** Kesit sayfası açılınca video kendiliğinden başlar (`VerticalPlayer`in `autoplay` prop'u). Tarayıcı sesli başlatmayı reddederse sessiz başlar, ses düğmesi kapalı görünür.
+**Dosyalar:** src/components/kiraat/VerticalPlayer.vue, src/pages/KiraatDetailPage.vue
+**Neden:** Kullanıcı isteği. Ölçüldü: listeden tıklayınca ve adres doğrudan açılınca ikisinde de `paused: false, muted: false` (bu Chrome'da).
+**Etkisi:** Oynatıcı `:key="clip.id"` ile yeniden kurulduğu için kesitten kesite geçişte de çalışır. Sesli başlatma izni tarayıcıya bağlı; iOS'ta ilk açılış sessiz olabilir.
+
+### 2026-11-29 — Mushafta kaybolan sure başları; iki hattın ayrı dizimi; özel video oynatıcı
+**Ne:** 25 sayfada (121–123, 144, 532–534, 565–599) mushaf görünümünde sure adı ve besmele satırları yoktu, yerlerinde sonraki sayfanın son iki satırı yanlış harflerle duruyordu. Dizim yeniden üretildi; 1405H artık kendi dizimiyle (`src/data/mushaf/v1/`) çiziliyor; sayfa dizini 1421H sayfalamasına geçti. Seçme kıraatlerin oynatıcısı Âmentü ses oynatıcısının dilinde özel oynatıcı oldu.
+**Dosyalar:** scripts/export-mushaf-lines.js, scripts/export-mushaf-pages.js, src/data/mushaf/juz-*.json (yeniden üretildi), src/data/mushaf/v1/juz-*.json (yeni), src/data/mushafPages.js (yeniden üretildi), src/utils/qpc.js, src/components/kiraat/VerticalPlayer.vue, src/pages/KiraatDetailPage.vue, CLAUDE.md
+**Neden:** Kullanıcı bildirdi (591, Tarık/A'lâ). Sebep: quran.com v4 `by_page` ayetleri 1405H'ye, kelimelerin satır/sayfa numarasını 1421H'ye göre veriyor; exporter kelimeyi kendi sayfasına göre süzmüyordu. Ölçüldü: iki hatta 604 sayfanın hepsi okuma sırasında, her hatta 114 sure başlığı; dizin ↔ 1421H dizimi uyuşmazlık 25 → 0; 591 V2'de 86:1–87:10, V1'de 86:1–87:15 (basılı baskılarla aynı). 1405H 535 sayfada satırları farklı kırıyor, bu yüzden fark dosyası değil tam dizim. Cüz başına ~94 kB ham / ~10 kB gzip, yalnızca seçili hattınki yüklenir. Oynatıcı: dokununca oynuyor, çizgi sürüklenince %75'e gidiyor, ←/→ 5 sn.
+**Etkisi:** O 25 sayfada (1421H) birkaç ayet komşu sayfaya kaydı — hatimde o sayfaları okumuş görünenler aynı sayfa numarasında kalır. Tam ekran yalnızca kullanıcı jestiyle açıldığı için otomasyonla denenmedi; iPhone'da sistem oynatıcısına düşer.
+
+### 2026-11-29 — Seçme kıraatler Kur'an sayfasının sekmesine taşındı
+**Ne:** Seçme Kıraatler artık Kur'an sayfasının üstündeki dördüncü sekme (Serbest okuma · Hatimlerim · Kaydedilen Ayetler · Seçme Kıraatler); sol raydan ve üç nokta menüsünden çıkarıldı. Kesit sayfası `/kuran/kiraat/:id`; `/kiraatler` ve `/kiraatler/:id` yönlendiriliyor.
+**Dosyalar:** src/components/kiraat/ClipGrid.vue (yeni, eski KiraatPage'den), src/pages/QuranPage.vue, KiraatDetailPage.vue, src/router/index.js, src/components/nav/BottomNav.vue, NavIcon.vue, src/data/secondaryNav.js, SurahHeader.vue, SurahInfoSheet.vue, AdminPage.vue, scripts/generate-sitemap.js, src/utils/kiraat.js, src/content/yenilikler.json, CLAUDE.md; silinen: src/pages/KiraatPage.vue
+**Neden:** Kullanıcı isteği. Ölçüldü: `/kiraatler?sure=85` → Kur'an sayfası, sekme açık, yalnızca Burûc kesiti; kesit sayfasında alt gezinmede Kur'an aktif (önce hiçbiri aktif değildi); diğer sekmeye geçince `sure` adresten düşüyor; 390 px'te yatay taşma 0.
+**Etkisi:** Sekmeler 390 px'te iki satıra sarıyor.
+
+### 2026-11-29 — Seçme kıraatler, yerel içerik paneli, takvim designtools'a taşındı
+**Ne:** (1) `/kiraatler` ve `/kiraatler/:id`: dikey video oynatıcılı kıraat kesitleri, sureye göre süzgeç, sure başlığında ve künyesinde "bu sureden kesitler" geçişi; ilk iki kesit (A'lâ 1–19 Husam al-Naffar, Burûc 1–22 Shidqi Abu Usamah) CDN'de. (2) `/admin`: yalnızca geliştirmede çalışan içerik paneli — kıraatler, yenilikler, saat üzerine; video alma, kapak seçme, CDN'e yükleme. (3) Takvim oluşturucu `~/git/designtools/source/calendargenerator`a taşındı; `/takvim-olustur` 301 ile `designtools.abdullahog.uk/calendargenerator/`a gidiyor. (4) `useSeo`: uygulama içi geçişte yeni sayfanın JSON-LD'si siliniyordu.
+**Dosyalar:** src/content/kiraatler.json (yeni), src/content/index.js, src/utils/kiraat.js (yeni), src/components/kiraat/VerticalPlayer.vue (yeni), src/pages/KiraatPage.vue, KiraatDetailPage.vue, AdminPage.vue (yeni), scripts/admin-plugin.js (yeni), vite.config.js, src/router/index.js, src/App.vue, src/data/secondaryNav.js, src/components/nav/NavIcon.vue, src/components/quran/SurahHeader.vue, SurahInfoSheet.vue, scripts/generate-sitemap.js, src/composables/useSeo.js, public/_redirects, src/pages/CalendarPage.vue, src/content/yenilikler.json, package.json (jspdf çıktı), CLAUDE.md, AGENTS.md; silinen: src/takvim-olusturucu/, src/pages/CalendarMakerPage.vue
+**Neden:** Kullanıcı isteği. Ölçüldü: CDN'deki dosyalar 200 ve boyutlar yerel kopyayla aynı (39184581 / 42120444 bayt); video CDN'den 1080×1920, 80.8 sn yükleniyor; panel uç noktaları LAN adresinden 403, hatalı kimlikle kayıt 400 ve dosyaya dokunmuyor; kaydet → geri al dosyayı aynı bırakıyor; `dist/`te `__admin` yok; JSON-LD liste → detay → liste geçişinde her sayfada kendi blokları duruyor.
+**Etkisi:** designtools deposu henüz yayında değilse `/takvim-olustur` yönlendirmesi oraya gidip 404 alır — önce designtools'u yayınlayın. Kesitlerin YouTube/Instagram/kaynak bağlantıları boş; panelden doldurulacak.
+
+### 2026-11-29 — Takvim oluşturucu: yazdır yalnızca 1 sayfa çıkarıyordu
+**Ne:** "Yazdır / PDF" artık bütün sayfaları basıyor.
+**Dosyalar:** src/takvim-olusturucu/CalendarMaker.vue
+**Neden:** Site `html` ve `body`yi ekran boyuna kilitliyor (`base.css`: `height: 100%` / `100dvh` + `overflow: hidden`); baskı ilk ekranla sınırlanıyor ve 12 sayfanın yalnızca ilki çıkıyordu. Baskı stiline `height: auto; overflow: visible` eklendi. Headless Chrome'da `Page.printToPDF` ile ölçüldü: A5 yatay 12 sayfa, MediaBox 595×420 pt (210×148 mm); 1:3 dikey 12 sayfa, 281×842 pt (99×297 mm); yazılar gömülü font (vektör).
+**Etkisi:** Düzeltme modülün kendi baskı stilinde; modül başka bir siteye taşındığında da geçerli.
+
+### 2026-11-29 — Takvim oluşturucu: ikonlu arayüz
+**Ne:** Panel ikonlu hâle geldi: bölüm başlıkları ikon + katlanma oku; görsel yeri, biçimi, ay başlığı, hiza ve ızgara seçenekleri dizimi çizen ikonlu düğmeler; şablonlar canlı küçük önizlemeyle seçiliyor; görsel için sürükle-bırak alanı (sayfanın üstüne de bırakılabiliyor); açma/kapama anahtarları, yıl için −/+; yazı öğelerinde göz simgesiyle göster/gizle; renkler kutucuk ızgarası; araç çubuğu ikonlu, dar ekranda yalnızca ikon.
+**Dosyalar:** src/takvim-olusturucu/components/Icon.vue, Seg.vue, TemplateThumb.vue (yeni), Panel.vue, TextFields.vue, CalendarMaker.vue, editor.css
+**Neden:** Kullanıcı isteği. Şablon küçük resimleri gerçek `Sheet` ile çiziliyor, ayrı bir çizim yok — şablon değişince küçük resim de doğru kalıyor. 390 px genişlikte yatay taşma 0, sayfa önizlemesi 342 px.
+**Etkisi:** Panel bölüm sırası değişti: Şablon, Sayfa görseli, Takvim, Düzen, Yazılar, Renkler.
+
+### 2026-11-29 — Takvim oluşturucu: serbest başlık (2. adım)
+**Ne:** Ay başlığına "Serbest" seçeneği: ay numarası, ay adı, yıl ve diğer takvimin ayı sayfada sürüklenerek yerleşiyor; konum bütün aylarda ortak. Sayfa ortasına ve kenar payına yapışma (kılavuz çizgili, Shift ile kapalı), ok tuşlarıyla ince kaydırma, sayfadaki öğeye dokununca ayarı açılıyor. "Büyük ay adı" şablonu serbest düzene geçti.
+**Dosyalar:** src/takvim-olusturucu/components/FreeLayer.vue (yeni), Sheet.vue, MonthBlock.vue, Panel.vue, CalendarMaker.vue, lib/calendar.js, lib/store.js, data/templates.js, README.md, CLAUDE.md
+**Neden:** Kullanıcı isteği. Ölçüldü: serbest düzene geçince öğeler aynı yerden başlıyor (geçişten önce ve sonra konumlar birebir aynı: %3.8 / %80.6 vb.); sürüklenen ay adı sayfa ortasına %50.00'de yapışıyor.
+**Etkisi:** Serbest başlık yalnızca sayfa başına 1 ay iken; çok aylı düzende "Üstte" konumuna döner. Şablonlar artık `structuredClone` ile kopyalanıyor — iç içe `free` konumları şablon sabitine yazılıyordu.
+
+### 2026-11-29 — Takvim oluşturucu (1. adım)
+**Ne:** `/takvim-olustur`: fotoğraflı yıllık masa/duvar takvimi. 8 şablon, 9 baskı ölçüsü (A6/A5/A4/A3, 1:3 yatay-dikey), sayfa başına 1/2/3/12 ay, miladi/hicri + küçük sayıyla diğer takvim, dinî ve millî günler, öğe öğe tipografi, sayfa başına görsel + künye. Çıktı: yazdır (vektör PDF), hızlı PDF (raster), PNG. Takvim sayfasından bağlantı var.
+**Dosyalar:** src/takvim-olusturucu/ (yeni, bağımsız modül), src/pages/CalendarMakerPage.vue (yeni), src/pages/CalendarPage.vue, src/router/index.js, src/App.vue, package.json (jspdf), CLAUDE.md
+**Neden:** Kullanıcı isteği; modül ileride ayrı bir tasarım araçları sitesine taşınacak, bu yüzden siteden hiçbir şey içe aktarmıyor. Ölçüldü: 8 şablonun hepsinde taşan hücre 0 (35/35, yıllıkta 504/504); IndexedDB'deki görsel yenilemeden sonra geri geliyor ve snapdom çıktısına giriyor; iki sayfalık PDF 102 kB; jsPDF yalnızca tıklanınca yükleniyor (128 kB gzip).
+**Etkisi:** `data/fonts.js` ve tatil listesi sitedekinin kopyası. 
+
 ### 2026-11-24 — Meal menüsünde tutarlı seçim satırları
 **Ne:** Arapça kapalı ve Meal kapalı satırları listedeki meallerle aynı onay işaretini, satır vurgusunu ve klavye odağını kullanıyor.
 **Dosyalar:** src/components/quran/MealSheet.vue
