@@ -22,6 +22,8 @@ const props = defineProps({
   link: { type: Object, default: null }, // { href, label }
   autoplay: { type: Boolean, default: false },
 })
+// Reel gibi geçiş: yukarı kaydırma sonraki, aşağı önceki kesit.
+const emit = defineEmits(['next', 'prev'])
 
 const wrap = ref(null)
 const video = ref(null)
@@ -43,6 +45,43 @@ function toggle() {
 function onPlay() {
   playing.value = true
   if (recitationPlaying.value) pauseRecitation()
+  setMediaSession()
+}
+
+// Bildirim alanı / kilit ekranı: yazılmazsa en son kıraatin künyesi kalıyordu.
+function setMediaSession() {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return
+  const s = navigator.mediaSession
+  s.metadata = new MediaMetadata({
+    title: props.title,
+    artist: props.subtitle,
+    album: 'Seçme Kıraatler · Alaturka Vakitler',
+    artwork: props.poster ? [{ src: props.poster, sizes: '720x1280', type: 'image/jpeg' }] : [],
+  })
+  const on = (name, fn) => { try { s.setActionHandler(name, fn) } catch { /* desteklenmiyor */ } }
+  on('play', () => video.value?.play())
+  on('pause', () => video.value?.pause())
+  on('nexttrack', () => emit('next'))
+  on('previoustrack', () => emit('prev'))
+  on('seekto', (d) => { if (d.seekTime != null && video.value) video.value.currentTime = d.seekTime })
+}
+
+// ── Kaydırarak geçiş: dokunmatikte dikey çekiş, farede tekerlek ──
+let touch = null
+function tStart(e) { touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } }
+function tEnd(e) {
+  if (!touch) return
+  const dx = e.changedTouches[0].clientX - touch.x
+  const dy = e.changedTouches[0].clientY - touch.y
+  const quick = Date.now() - touch.t < 800
+  touch = null
+  if (quick && Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.5) emit(dy < 0 ? 'next' : 'prev')
+}
+let wheelLock = 0
+function onWheel(e) {
+  if (Math.abs(e.deltaY) < 30 || Date.now() < wheelLock) return
+  wheelLock = Date.now() + 700 // bir tekerlek darbesi tek kesit
+  emit(e.deltaY > 0 ? 'next' : 'prev')
 }
 
 // Sesli kendiliğinden oynatma ancak bir dokunuştan sonra izinlidir (listeden
@@ -78,6 +117,8 @@ function key(e) {
   if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle() }
   else if (e.key === 'ArrowRight') { e.preventDefault(); v.currentTime = Math.min(total.value, v.currentTime + 5) }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5) }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); emit('next') }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); emit('prev') }
   else if (e.key === 'm') muted.value = !muted.value
   else if (e.key === 'f') fullscreen()
 }
@@ -102,7 +143,10 @@ const time = (s) => {
 
 <template>
   <div ref="wrap" class="vp" :class="{ playing, full }" tabindex="0" @keydown="key">
-    <div class="screen" @click="toggle">
+    <div
+      class="screen" @click="toggle"
+      @touchstart.passive="tStart" @touchend="tEnd" @wheel.prevent="onWheel"
+    >
       <video
         ref="video" :src="src" :poster="poster" :muted="muted" playsinline preload="metadata"
         @play="onPlay" @pause="playing = false" @ended="playing = false"
@@ -179,6 +223,7 @@ const time = (s) => {
   overflow: hidden;
   background: #000;
   cursor: pointer;
+  touch-action: pinch-zoom; /* dikey çekiş sayfayı değil kesiti kaydırır */
 }
 .screen video {
   display: block;

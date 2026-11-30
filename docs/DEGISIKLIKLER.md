@@ -29,6 +29,30 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-11-30 — Bildirim kapağı ayet değişince simgeye dönüyordu
+**Ne:** Kıraat sürerken bildirim kapağı her ayette uygulama simgesine dönüp sonra sure adına geçiyordu; artık sabit sure adı.
+**Dosyalar:** src/stores/recitation.js, src/utils/surahArt.js
+**Neden:** Kullanıcı bildirdi. `syncMeta` her ayette önce simgeli künye yazıp kapağı sonradan (async) koyuyordu. Önbellekteki kapak eşzamanlı kullanılıyor; kapak aynıysa yalnızca başlık/sanatçı güncelleniyor.
+**Etkisi:** Telefonda doğrulanmadı.
+
+### 2026-11-30 — "N kesit" bağlantısı sekmeyi açmıyordu
+**Ne:** Sure başındaki "N kesit" hapı (ve sure künyesindeki kart) Seçme Kıraatler sekmesini sure süzgeciyle açıyor.
+**Dosyalar:** src/pages/QuranPage.vue
+**Neden:** Kullanıcı bildirdi. Sekme yalnızca açılışta adresten okunuyordu; aynı sayfadaki bağlantı adresi değiştirip ekranı okumada bırakıyordu. `route.query.b` izlenip sekmeye yazılıyor. Ölçüm: Yunus başındaki "1 kesit" → sekme açık, Sure = Yunus, 1 kart.
+**Etkisi:** Geri tuşu da sekmeyi doğru değiştiriyor (adres ↔ sekme iki yönlü).
+
+### 2026-11-30 — Cuma rozeti → Kehf, bildirim kapağında sure adı
+**Ne:** Ana sayfadaki Cuma rozeti ("Cuma · Kehf") Kehf sûresini açıyor. Kıraat dinlerken bildirim alanı/kilit ekranı kapağı uygulama simgesi yerine surenin hat ile yazılmış adı + "18. Kehf".
+**Dosyalar:** src/components/vakit/VakitCounter.vue, src/utils/surahArt.js (yeni), src/stores/recitation.js, CLAUDE.md
+**Neden:** Kullanıcı isteği. Ölçüm: `/kuran?a=18:1` Kehf künyesini açıyor; kapak 512×512 JPEG, Yâsîn için 20 kB data URI.
+**Etkisi:** Kapak ilk çizimde sure adı fontunu indirir (mushafta zaten kullanılan dosya).
+
+### 2026-11-30 — Seçme kıraatler: reel geçişi, bildirim künyesi, kaydırma, süzgeçler
+**Ne:** Kesit sayfasında videoda yukarı/aşağı çekiş (farede tekerlek, ↑/↓) sonraki/önceki kesite geçer. Video oynarken bildirim alanında kesitin adı ve kapağı yazar. Aşağı kaydırılmış listeden açılan sayfa tepeden başlar, geri dönünce liste yerinde. Liste süzgeci "Okuyan" ve "Sure" açılır kutuları, seçenek sayılarıyla.
+**Dosyalar:** src/components/kiraat/VerticalPlayer.vue, src/components/kiraat/FilterSelect.vue (yeni), src/components/kiraat/ClipGrid.vue, src/pages/KiraatDetailPage.vue, src/pages/QuranPage.vue, src/stores/recitation.js, src/App.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği. Ölçüm: tekerlek → son kesitten ilk kesite sarıyor; `mediaSession.metadata.title` = "Yunus 90–92"; liste 250px → kesit 0 → geri 250; Okuyan süzgeci 6 seçenek, seçilince Sure kutusunda yalnız Yunus aktif.
+**Etkisi:** Kaydırma sıfırlama bütün sayfalar için geçerli (önceden yeni sayfa önceki sayfanın konumundan açılıyordu). Video üstünde dikey çekiş artık sayfayı kaydırmıyor.
+
 ### 2026-11-29 — Ayet işlemleri: üç düğme, kopyalama seçenekleri
 **Ne:** Ayet ayet görünümünde üç nokta menüsü kalktı; ayetin yanında Kopyala, Paylaş, Kaydet düğmeleri doğrudan duruyor (mobilde ayete tek dokunuşla görünür). Kopyala meal açıksa "Yalnızca Arapça / Yalnızca meal / Arapça ve meal" seçeneklerini açar. Kayıtlı ayetler listesinde de aynı düğmeler.
 **Dosyalar:** src/components/quran/VerseActions.vue, src/components/quran/MushafView.vue, CLAUDE.md

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getItem, getList } from '@/content'
 import { infoOf } from '@/data/surahInfo'
 import { useSeo, seoBreadcrumb, SEO_SITE } from '@/composables/useSeo'
@@ -10,6 +10,7 @@ import {
 } from '@/utils/kiraat'
 
 const route = useRoute()
+const router = useRouter()
 const clip = computed(() => getItem('kiraatler', route.params.id))
 const info = computed(() => (clip.value ? infoOf(clip.value.surah) : null))
 const title = computed(() => (clip.value ? clipTitle(clip.value) : 'Kesit bulunamadı'))
@@ -17,6 +18,17 @@ const title = computed(() => (clip.value ? clipTitle(clip.value) : 'Kesit buluna
 const others = computed(() => getList('kiraatler').filter((c) => c.id !== clip.value?.id))
 const sameSurah = computed(() => others.value.filter((c) => c.surah === clip.value?.surah))
 const rest = computed(() => others.value.filter((c) => c.surah !== clip.value?.surah))
+
+// Reel gibi geçiş: listenin sırasıyla, uçlarda başa/sona sarar. `replace`:
+// geri tuşu kesitler arasında değil, listeye dönsün.
+const dir = ref('next')
+function go(step) {
+  const list = getList('kiraatler')
+  if (list.length < 2) return
+  const i = list.findIndex((c) => c.id === clip.value?.id)
+  dir.value = step > 0 ? 'next' : 'prev'
+  router.replace(clipLink(list[(i + step + list.length) % list.length]))
+}
 
 const meta = computed(() => {
   const c = clip.value
@@ -99,13 +111,16 @@ useSeo({
     <RouterLink :to="CLIPS_TAB" class="back">← Seçme kıraatler</RouterLink>
 
     <template v-if="clip">
+      <Transition :name="`reel-${dir}`" mode="out-in">
       <VerticalPlayer
         :key="clip.id" :src="clip.video" :poster="clip.poster"
         :title="`${surahName(clip)} ${rangeLabel(clip)}`"
         :subtitle="[clip.reciter, clip.makam].filter(Boolean).join(' · ')"
         :link="playerLink"
         autoplay
+        @next="go(1)" @prev="go(-1)"
       />
+      </Transition>
 
       <header class="head">
         <h1>{{ surahName(clip) }} <span class="range">{{ rangeLabel(clip) }}</span>
@@ -198,4 +213,14 @@ useSeo({
 .row span { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.88rem; }
 .row small { color: var(--text-muted); font-size: 0.75rem; }
 .missing { color: var(--text-muted); }
+
+/* Kesit geçişi: sonraki aşağıdan, önceki yukarıdan gelir. */
+.reel-next-enter-active, .reel-next-leave-active,
+.reel-prev-enter-active, .reel-prev-leave-active { transition: transform 0.18s ease, opacity 0.18s ease; }
+.reel-next-enter-from, .reel-prev-leave-to { transform: translateY(12%); opacity: 0; }
+.reel-next-leave-to, .reel-prev-enter-from { transform: translateY(-12%); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .reel-next-enter-active, .reel-next-leave-active,
+  .reel-prev-enter-active, .reel-prev-leave-active { transition: none; }
+}
 </style>

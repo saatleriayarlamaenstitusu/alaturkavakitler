@@ -101,10 +101,11 @@ onUnmounted(() => {
 
     <div class="flags">
       <span v-if="kerahat" class="kerahat">Kerahat</span>
-      <span v-if="isCuma" class="cuma">
+      <!-- Cuma günü Kehf okunur: rozet sureyi açar. -->
+      <RouterLink v-if="isCuma" to="/kuran?a=18:1" class="cuma" title="Kehf sûresini aç">
         <span class="cuma-icon"><MosqueIcon /></span>
-        Cuma
-      </span>
+        Cuma · Kehf
+      </RouterLink>
     </div>
   </div>
 </template>
@@ -199,6 +200,7 @@ onUnmounted(() => {
   letter-spacing: 0.08em;
   position: relative;
   overflow: hidden;
+  text-decoration: none;
 }
 
 .cuma-icon {

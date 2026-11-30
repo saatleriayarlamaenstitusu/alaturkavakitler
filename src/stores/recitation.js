@@ -4,6 +4,7 @@ import { loadTimings, verseAt, startOf, endOf } from '@/utils/recitation'
 import { pageOfVerse } from '@/utils/mushaf'
 import { surahById } from '@/data/kuranMeta'
 import { infoOf } from '@/data/surahInfo'
+import { surahArtwork, cachedArtwork } from '@/utils/surahArt'
 
 /**
  * Kıraat oynatıcısı — SAYFAYA değil UYGULAMAYA ait.
@@ -201,6 +202,8 @@ async function start() {
     error.value = 'Ses başlatılamadı'
   } finally {
     loading.value = false
+    bindMedia() // araya kıraat videosu girdiyse künye ve düğmeler onundu
+    syncMeta()
     syncState()
   }
 }
@@ -409,11 +412,26 @@ export const mediaArtist = computed(() => {
 function syncMeta() {
   const s = ms()
   if (!s || typeof MediaMetadata === 'undefined') return
-  s.metadata = new MediaMetadata({
+  const n = curSurah.value
+  const meta = (src) => new MediaMetadata({
     title: mediaTitle.value,
     artist: mediaArtist.value,
     album: 'Kur’an-ı Kerim · Alaturka Vakitler',
-    artwork: ART,
+    artwork: src ? [{ src, sizes: '512x512', type: 'image/jpeg' }] : ART,
+  })
+  // Kapak: surenin hat ile adı. Çizilmişse doğrudan o yazılır — her ayette
+  // önce simge sonra kapak yazılınca bildirimde simge yanıp sönüyordu.
+  const art = n ? cachedArtwork(n) : null
+  // Aynı kapak: yalnızca yazılar değişir, görsel yeniden yüklenmez.
+  if (art && s.metadata?.artwork?.[0]?.src === art) {
+    s.metadata.title = mediaTitle.value
+    s.metadata.artist = mediaArtist.value
+    return
+  }
+  s.metadata = meta(art)
+  if (!n || art) return
+  surahArtwork(n, `${n}. ${surahName.value}`).then((src) => {
+    if (src && n === curSurah.value && s.metadata) s.metadata = meta(src)
   })
 }
 

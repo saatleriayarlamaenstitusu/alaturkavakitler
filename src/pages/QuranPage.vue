@@ -411,8 +411,17 @@ watch([page, tab, reading, focusVerse], ([p, t, h, f]) => {
       a: f ? `${f.surah}:${f.verse}` : undefined,
       // Kesit süzgeci yalnızca kendi sekmesinde anlamlı.
       sure: t === 'kiraatler' ? route.query.sure : undefined,
+      kari: t === 'kiraatler' ? route.query.kari : undefined,
     },
   })
+})
+
+// Sayfa içinden gelen bağlantı (`?b=kiraatler&sure=18`, sure başındaki
+// "N kesit") bileşeni yeniden kurmaz; sekme açılışta okunduğu için
+// adres değişiyor ama ekran okumada kalıyordu.
+watch(() => route.query.b, (b) => {
+  const t = TABS.find((x) => x.id === b)?.id ?? 'oku'
+  if (t !== tab.value) tab.value = t
 })
 
 function openSavedVerse(verse) {

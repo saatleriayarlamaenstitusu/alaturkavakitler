@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch, onMounted, onUnmounted } from 'vue'
+import { computed, watch, onMounted, onUnmounted, ref, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useHatimStore } from '@/stores/hatim'
@@ -15,6 +15,23 @@ const appStore = useAppStore()
 const settings = useSettingsStore()
 const router = useRouter()
 const route = useRoute()
+
+// Kaydırma pencerede değil `.app-content`te, router'ın `scrollBehavior`ı ona
+// ulaşmıyor: liste aşağıdayken açılan sayfa da aşağıdan başlıyordu. Yeni
+// sayfa tepeden açılır; geri/ileri ile dönülen sayfa bırakıldığı yerden.
+const content = ref(null)
+const scrollMemory = new Map()
+router.beforeEach((to, from) => {
+  // Anahtar adres: geri tuşunda `history.state` buraya gelmeden değişmiş oluyor.
+  if (to.path !== from.path && content.value) scrollMemory.set(from.fullPath, content.value.scrollTop)
+})
+router.afterEach(async (to, from) => {
+  if (to.path === from.path) return
+  await nextTick()
+  if (!content.value) return
+  const back = history.state?.forward != null // vue-router: yeni girişte `forward` boş
+  content.value.scrollTop = back ? (scrollMemory.get(to.fullPath) ?? 0) : 0
+})
 
 // Görsel oluşturucu kendi tam ekran kabuğuyla gelir.
 const chromeless = computed(() => ['/gorsel-olustur', '/admin'].includes(route.path))
@@ -89,7 +106,7 @@ watch(() => settings.colorStyle, applyPalette)
          içindir: mobilde kolonun kendisidir, masaüstünde ana sütun. -->
     <div class="app-main">
       <TopNav v-if="!chromeless" />
-      <div class="app-content">
+      <div ref="content" class="app-content">
         <router-view />
       </div>
     </div>

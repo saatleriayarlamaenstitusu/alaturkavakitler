@@ -1,35 +1,50 @@
 <script setup>
 // Seçme kıraatlerin listesi — Kur'an sayfasının "Seçme Kıraatler" sekmesi.
-// Sureye göre süzgeç adreste durur (`?sure=87`): sure başlığındaki
+// Okuyana ve sureye göre süzülür; sure başlığındaki
 // "N kesit" bağlantısı doğrudan süzülmüş listeyi açar.
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getList } from '@/content'
 import { surahName, rangeLabel, durationLabel, clipLink } from '@/utils/kiraat'
+import FilterSelect from '@/components/kiraat/FilterSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
 const all = getList('kiraatler')
 
-// Süzgeç: yalnızca kesiti olan sureler, mushaf sırasıyla.
-const surahs = [...new Map(all.map((c) => [c.surah, surahName(c)])).entries()]
-  .sort((a, b) => a[0] - b[0])
-const surah = computed(() => Number(route.query.sure) || 0)
-const items = computed(() => (surah.value ? all.filter((c) => c.surah === surah.value) : all))
+// Süzgeçler adreste durur (`?sure=87&kari=…`). Her seçeneğin sayısı ÖBÜR
+// süzgeç uygulanmış hâldedir: "bu sureden bu okuyanla kaç kesit".
+const surah = computed(() => Number(route.query.sure) || '')
+const reciter = computed(() => route.query.kari || '')
+const bySurah = (list) => (surah.value ? list.filter((c) => c.surah === surah.value) : list)
+const byReciter = (list) => (reciter.value ? list.filter((c) => c.reciter === reciter.value) : list)
+const items = computed(() => byReciter(bySurah(all)))
 
-const pick = (n) => router.replace({ query: { ...route.query, sure: n || undefined } })
+function options(key, label, pool) {
+  const seen = new Map()
+  for (const c of all) if (!seen.has(c[key])) seen.set(c[key], label(c))
+  return [...seen].map(([value, text]) => ({ value, label: text, count: pool.filter((c) => c[key] === value).length }))
+}
+const surahOptions = computed(() => options('surah', surahName, byReciter(all)).sort((a, b) => a.value - b.value))
+const reciterOptions = computed(() => options('reciter', (c) => c.reciter, bySurah(all))
+  .sort((a, b) => a.label.localeCompare(b.label, 'tr')))
+
+const set = (key, v) => router.replace({ query: { ...route.query, [key]: v || undefined } })
 </script>
 
 <template>
   <div class="clips">
     <p class="intro">Seçilmiş kıraatlerden kısa kesitler.</p>
 
-    <div v-if="surahs.length > 1" class="filter" role="group" aria-label="Sureye göre">
-      <button type="button" :class="{ on: !surah }" :aria-pressed="!surah" @click="pick(0)">Tümü</button>
-      <button
-        v-for="[n, name] in surahs" :key="n" type="button"
-        :class="{ on: surah === n }" :aria-pressed="surah === n" @click="pick(n)"
-      >{{ name }}</button>
+    <div v-if="all.length > 1" class="filters">
+      <FilterSelect
+        label="Okuyan" :options="reciterOptions" :model-value="reciter" :total="bySurah(all).length"
+        @update:model-value="set('kari', $event)"
+      />
+      <FilterSelect
+        label="Sure" :options="surahOptions" :model-value="surah" :total="byReciter(all).length"
+        @update:model-value="set('sure', $event)"
+      />
     </div>
 
     <ul class="grid">
@@ -45,25 +60,15 @@ const pick = (n) => router.replace({ query: { ...route.query, sure: n || undefin
         </RouterLink>
       </li>
     </ul>
-    <p v-if="!items.length" class="empty">Bu sureden henüz kesit yok.</p>
+    <p v-if="!items.length" class="empty">Bu süzgeçle kesit yok.</p>
   </div>
 </template>
 
 <style scoped>
 .intro { margin: 0 0 1rem; color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; }
 
-.filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
-.filter button {
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.filter button.on { border-color: var(--accent-ui); background: color-mix(in srgb, var(--accent-ui) 18%, transparent); }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+@media (min-width: 900px) { .filters { grid-template-columns: repeat(2, minmax(0, 16rem)); } }
 
 .grid {
   display: grid;

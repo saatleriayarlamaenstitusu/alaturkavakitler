@@ -560,6 +560,15 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 - O taraf iki dosyayı buradan kopyaladı: `src/data/shareFonts.js` ve
   `src/data/publicHolidays.js`. Bunlar değişirse orada da güncelle.
 
+## Sayfa kaydırma
+
+- Kaydıran pencere değil `.app-content`; router'ın `scrollBehavior`ı ona
+  ulaşmıyor. `App.vue` yol değişince içeriği tepeye alır, geri/ileri ile
+  dönülen adreste bırakılan konuma döner. Anahtar `fullPath`tır, geçmiş
+  konumu değil: geri tuşunda `history.state` `beforeEach`ten ÖNCE değişiyor
+  ve konum anahtarı dönülecek sayfanın kaydını eziyordu (ölçüldü).
+  Ölçüldü: liste 250px aşağıdayken açılan kesit 0'dan başlar, geri dönünce 250.
+
 ## Derin Bağlantılar (SPA yönlendirmesi)
 
 - Uygulama history modunda çalışıyor; `/kuran`, `/vakitler` gibi
@@ -650,6 +659,8 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   Kadir Gecesi 26 Ramazan'a (27. gece) konur — Ramazan'ın son on gününde gizli
   olduğu bilinir, 27. gece yaygın olarak idrak edilir.
 - Regaip hafta gününe bağlıdır: Recep'teki ilk perşembe akşamı.
+- Ana sayfadaki **Cuma rozeti Kehf'i açar** (`/kuran?a=18:1`): cuma günü
+  Kehf okumak yaygın; rozet zaten yalnızca cuma imsak–ikindi arası görünüyor.
 - Kullanıldığı yerler: takvim sayfasında seçili günün altında rozet + ızgarada
   nokta; görsel oluşturucuda tarih parçasının etkinlik satırı (anlık görüntüden
   ön-doldurulur, alan serbest kalır) ve aylık takvim parçasında "Dinî günler"
@@ -1300,6 +1311,10 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   sürülür. İleri/geri düğmeleri PARÇA değil AYET değiştirir
   (`step(±1)`) — mukabelede istenen hareket bu. `setPositionState`
   yalnızca süre bilindiğinde çağrılır, yoksa tarayıcı hata atıyor.
+- **Bildirim kapağı surenin hat ile adıdır** (`utils/surahArt.js`): sure
+  adı fontu (mushaf başlıklarındaki) tuvale çizilir, altında "18. Kehf";
+  JPEG data URI (~20 kB; PNG ~350 kB idi), sure başına önbellekte.
+  Çizilene ya da font gelmezse uygulama simgesi kalır.
 - **Sure hedefi İLK AYETİNİ de taşır.** Bir sure sayfanın ortasında
   başlıyor olabiliyor (Kehf 293. sayfanın ortasında); hedef yalnızca
   sayfa olarak verilince hem vurgu hem kıraat sayfanın başındaki ÖNCEKİ
@@ -1428,6 +1443,17 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   `surahInfo`'yu `@/` ile değil göreli yolla içe aktarır (betik Node'da
   çalışıyor). Kırıntı yolu ayrıca var; site haritasına `/kuran/kiraat/<id>`
   video bilgisiyle girer.
+- **Kesitler arası reel gibi geçilir** (`VerticalPlayer` `next`/`prev`):
+  videoda dikey çekiş (yukarı = sonraki), farede tekerlek, klavyede ↑/↓,
+  bildirim alanında ileri/geri. Sıra listenin sırası, uçlarda sarar;
+  `router.replace` — geri tuşu kesitler arasında değil listeye döner.
+  Video alanı `touch-action: pinch-zoom`: oradan sayfa kaydırılmaz.
+- **Video oynarken bildirim alanının künyesi videonundur** (Media Session):
+  önce kıraat oynatıcısının künyesi kalıyordu ("Hadi Turé · Kur'an-ı
+  Kerim"). Kıraat yeniden başlayınca `start()` künyeyi ve düğmeleri geri alır.
+- Liste süzgeci iki açılır kutu (`FilterSelect.vue`): Okuyan ve Sure,
+  adreste `?kari=…&sure=…`. Her seçeneğin sayısı ÖBÜR süzgeç uygulanmış
+  hâldedir; 0 olan seçenek pasif.
 - Liste metni ve duyurular yansız/genel üslupla yazılır ("seçilmiş
   kıraatler"); videoda meal olduğu ayrıca belirtilmez; "sevdiğimiz" gibi birinci çoğul
   şahıs kullanılmaz (kullanıcı kararı).

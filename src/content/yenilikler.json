@@ -1,57 +1,51 @@
 [
   {
     "id": "secme-kiraatler",
-    "title": "Seçme kıraatleri izleyebilirsiniz",
+    "title": "Seçme kıraatler bölümü eklendi.",
     "date": "2026-11-29",
-    "body": "Kur'an sayfasının üstündeki Seçme Kıraatler sekmesinde seçilmiş kıraatlerden kısa kesitler yer alıyor. Videolar tam ekran izlenebilir, indirilebilir ve paylaşılabilir.\n\nKur'an'da okunan surenin başlığında kesit varsa oradan da geçilebilir. Videonun altındaki Ayetleri oku bağlantısı aynı ayetleri Kur'an sayfasında açar."
+    "body": "Kur'an sayfasının üstündeki Seçme Kıraatler sekmesinde seçilmiş kıraatlerden kısa kesitlere ulaşabileceğiniz bölüm eklendi. Videolar tam ekran izleyebilir, indirebilir ve paylaşabilirsiniz. Orijinal kayıt belli ise tamamına ulaşabileceğiniz bağlantı da yer almakta. Mushaf bölümünde sure başlığından da o surenin geçtiği kesitlere gidebilirsiniz."
   },
   {
     "id": "yalnizca-meal-okuma",
-    "title": "Yalnızca meal okuyabilirsiniz",
+    "title": "Yalnızca meal görünümü eklendi",
     "date": "2026-11-24",
-    "body": "Bir ayetin anlamına odaklanmak istediğinizde Esnek ya da Ayet ayet görünümünde meal menüsünü açıp Arapça kapalı seçeneğini işaretleyebilirsiniz. Açık meal yoksa Diyanet İşleri meali açılır. Yalnızca Arapça okumak için aynı menüden Meal kapalı’yı seçebilirsiniz."
+    "body": "Bir ayetin anlamına odaklanmak istediğinizde Esnek ya da Ayet ayet görünümünde meal menüsünü açıp Arapça kapalı seçeneğini işaretleyebilirsiniz. Yalnızca Arapça okumak için aynı menüden Meal kapalı’yı seçebilirsiniz."
   },
   {
     "id": "hatme-ozel-okuma-ayarlari",
-    "title": "Her hatme kendi okuma düzeni",
+    "title": "Her hatme özel görünüm ayarları",
     "date": "2026-11-24",
-    "body": "Bir hatmi mushaf düzeninde, bir başkasını meal eşliğinde okuyabilirsiniz. Yeni bir hatme başlarken Mushaf hatmi, Meal okuma ya da Serbest okuma ayarlarım seçeneklerinden birini seçin. Hatmin adını ve tercihlerini sonradan Hatmi düzenle bölümünden değiştirebilirsiniz.\n\nOkurken eklediğiniz ya da çıkardığınız mealler, seçtiğiniz kârî ve tam ekran tercihiniz o hatimde saklanır. Yeniden açtığınızda kaldığınız yerle birlikte okuma düzeniniz de hazır olur."
+    "body": "Her hatim önceki ayarlarını artık hatırlayabiliyor. Bir hatmi mushaf düzeninde, bir başkasını sadece meal olaçak şekilde okuyabilirsiniz. Yeni bir hatme başlarken Mushaf hatmi, Meal okuma ya da Serbest okuma gibi çn ayarlardan birini seçebilirsiniz. O hatmi okurken eklediğiniz ya da çıkardığınız mealler, seçtiğiniz kârî ve tam ekran tercihiniz o hatimde saklanır. Yeniden açtığınızda kaldığınız yerle birlikte okuma düzeniniz de kaybolmaz."
   },
   {
     "id": "arka-plan-vakit-hatirlatmalari",
-    "title": "Uygulama kapalıyken de vakitten haberdar olun",
+    "title": "Uygulama kapalıyken de namaz vakitleri bildirimlerininin çalışması sağlandı",
     "date": "2026-11-24",
-    "body": "Günün telaşesi içinde namaz vaktinden önce haber almak isterseniz Ayarlar’da Vakit Hatırlatması’nı açın. Ardından Uygulama kapalıyken de bildir seçeneğini açabilir, Test bildirimi gönder düğmesiyle telefonunuzda deneyebilirsiniz.\n\nŞehir veya hatırlatma süresi değiştiğinde, uygulama internete bağlanınca yeni tercihiniz geçerli olur. iPhone ve iPad’de siteyi ana ekrana ekleyip oradan açmanız gerekir."
+    "body": "Günün telaşesi içinde namaz vaktinden önce haber almak isterseniz Ayarlar’da Vakit Hatırlatması’nı açın. Ardından Uygulama kapalıyken de bildir seçeneğini açarak her zaman bildiri labilirsiniz. Şehir veya hatırlatma süresi değiştiğinde, uygulama internete bağlanınca yeni tercihiniz güncellenir. iPhone ve iPad’de siteyi ana ekrana ekleyip oradan açmanız gerekmekte."
   },
   {
     "id": "takvim-resmi-tatiller",
-    "title": "Resmî tatilleri takvimde görün",
+    "title": "Resmî tatilleri de artık takvimde görerbilirsiniz",
     "date": "2026-11-24",
-    "body": "Kandil ve bayram günlerine bakarken Türkiye’deki resmî tatilleri de aynı takvimde görebilirsiniz. 23 Nisan, 30 Ağustos ve 29 Ekim gibi günler soluk mavi kareyle işaretli. Bir güne dokunduğunuzda tatilin adı açılır. Cumhuriyet Bayramı tatilinin 28 Ekim’de saat 13.00’te başladığı da belirtilir.\n\nAynı işaretleri Linux masaüstü uygulamasının Miladi ve Hicri takvimlerinde de görebilirsiniz."
+    "body": "Kandil ve bayram günlerinin yanında Türkiye’deki resmî tatilleri de aynı takvimde görebilirsiniz. 23 Nisan, 30 Ağustos ve 29 Ekim gibi günler soluk mavi kareyle işaretli. \n\nAynı işaretler Linux masaüstü uygulamasının Miladi ve Hicri takvimlerinde bulunmakta."
   },
   {
     "id": "kaydedilen-ayetler",
-    "title": "Yeniden okumak istediğiniz ayetler",
+    "title": "Ayet kaydetme, paylaşma ve kopyalama özelliği eklendi",
     "date": "2026-11-24",
-    "body": "Okurken tekrar dönmek istediğiniz bir ayet olursa, Ayet ayet görünümünde ayete dokunun veya imleci üzerinde tutun. Üç nokta menüsünden ayeti kaydedebilir, paylaşabilir ya da Arapça metnini kopyalayabilirsiniz.\n\nYer imiyle işaretlenen ayetler, Hatimlerim’in yanındaki Kaydedilen Ayetler bölümünde birikir. Ayarlar’dan aldığınız yedeğe de dahil olurlar."
+    "body": "Ayet ayet görünümünde ayete dokunarak veya imleci üzerinde tutarak, A ayet kaydetme, paylaşma ve kopyalama butanlarına ulaşabilirsiniz.\n\nYer imiyle işaretlenen ayetlere, Hatimlerim’in yanındaki Kaydedilen Ayetler bölümünden ulaşabilirsiniz. Ayarlar’dan aldığınız yedeğe bu kaydeilen ayetler dahil edilmekte."
   },
   {
     "id": "yeni-sekme-eklentisi",
-    "title": "Yeni sekmede namaz vakitleri ve günün ayeti",
+    "title": "Chrome tabanlı tarayıcılar için Alaturka Vakitler yeni sekme eklentisi yayınlandı",
     "date": "2026-11-22",
-    "body": "Tarayıcıda yeni bir sekme açtığınızda alaturka saati, sonraki namaz vaktine ne kadar kaldığını, hicri tarihi ve günün ayetini görebilirsiniz. Hava durumuna da aynı yerden bakabilirsiniz.\n\nDilerseniz sık uğradığınız siteleri bir araya getirin, küçük notlar alın ya da arka plana kendi fotoğrafınızı koyun. Her bölümü yerinden taşıyabilir, kullanmadıklarınızı kaldırabilirsiniz. Hesap açmanız gerekmez.\n\n[Chrome Web Store’da Alaturka Vakitler](https://chromewebstore.google.com/detail/hknlkhdhepllicappjmgcliepnlljdcf/)\n\nEklentiyi Edge, Brave, Vivaldi, Arc, Opera ve Yandex’te de kullanabilirsiniz."
-  },
-  {
-    "id": "hareket-ipuclari",
-    "title": "Ayetin tilavetine okuduğunuz yerden başlayın",
-    "date": "2026-11-22",
-    "body": "Okuduğunuz ayeti dinlemek için üzerine iki kez dokunabilirsiniz. Bir namaz vaktine basılı tuttuğunuzda da o vaktin kaza sayacı açılır. İlk kullanımda bu iki hareketi hatırlatan kısa bir ipucu görürsünüz.\n\nGörsel Oluştur’da yatay bir fotoğraf kullandığınızda, fotoğrafı yana kaydırıp dilediğiniz yeri kadraja alabilirsiniz."
+    "body": "Tarayıcıda yeni bir sekme açtığınızda alaturka saati, sonraki namaz vaktine ne kadar kaldığını, hicri tarihi ve takvimi, günün ayetini, hava durumunu görebileceğiniz. kendi kısayol bağlantılarınızı gruplandırılmış bir şekilde ekleyebileceğiniz, kısa metin notuları alabileceğiniz Alaturka Vakitler yeni sekme eklentisi yayınlandı. Eklentideki bölümleri dilediğiniz gibi arayüzde kişiselleştirebilirsiniz. Eklentiyi Edge, Brave, Vivaldi, Arc, Opera ve Yandex’te de kullanabilirsiniz. \n\n[Chrome Web Store’da Alaturka Vakitler](https://chromewebstore.google.com/detail/hknlkhdhepllicappjmgcliepnlljdcf/)\n\n"
   },
   {
     "id": "coklu-meal-ve-oynatici",
-    "title": "Bir ayeti birden fazla mealden okuyun",
+    "title": "Kur'an-ı Kerim Bölümü tasarım iyileştirmeleri yapıldı",
     "date": "2026-11-21",
-    "body": "Bir ayetin farklı meallerini karşılaştırmak istediğinizde birkaç mütercimi birden seçebilirsiniz. Mealler ayetin altında yer alır. Okumayı kolaylaştırmak için mealin yazı tipini de değiştirebilirsiniz.\n\nTilavet sırasında oynatıcıyı açınca okunan ayeti ve mealini görür, dinlemek istediğiniz yere geçebilirsiniz. Takip açıkken ekran aydınlık kalır. Hat, yazı boyutu ve tecvit ayarları üç nokta menüsünde. Bir sureye, sayfaya veya cüze geçmek için sure adına dokunmanız yeterli."
+    "body": "Bir ayetin farklı meallerini karşılaştırmak istediğinizde artık birkaç mütercimi birden seçebilir ve Meal yazı tipini özelleştirebilirsiniz.\n\nTilavet sırasında oynatıcıyı açınca okunan ayeti ve mealini görebilir, dinlemek istediğiniz yere geçebilirsiniz. Ayet takip açıkken mobil cihazda ekranın açık kalması da artık mümkün. Hat, yazı boyutu ve tecvit ayarları üç nokta menüsünden ulaşılabilir. Bir sureye, sayfaya veya cüze geçmek için sure adına dokunmanız yeterli. "
   },
   {
     "id": "ayet-ayet-ve-surekli-kiraat",
