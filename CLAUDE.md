@@ -979,11 +979,14 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   `--meal-font` değişkeniyle iniyor; `ensureFont` ile yalnızca
   seçilen indirilir. Seçici MEAL alt sayfasının başında — karar aynı
   yerde verilsin diye.
-- **Sure başlarında zeminli künye bloğu** (`SurahHeader.vue`): mushafta
-  sayfanın kendi süslemesi (tek glif) + altında Türkçe ad, anlamı,
-  iniş yeri ve ayet sayısı; esnek görünümde süsleme olmadan aynısı.
-  Süsleme Arapçadır, künye onu herkes için açar. Sondaki `i` künyeyi
-  alt sayfada genişletir (`SurahInfoSheet.vue`).
+- **Sure başlarında zeminli künye bloğu** (`SurahHeader.vue`): solda alt
+  alta (sola yaslı) Türkçe ad, anlamı, iniş yeri + ayet sayısı; sağda
+  Arapça ad — her görünümde sure adı fontunun (QPCSuraNames) glifi;
+  bileşen fontu kendisi ister, gelene kadar `arabic` alanı düz metin. Bant `ltr`
+  sabittir (mushaf sayfası `rtl`). Ayrı bir "i" düğmesi YOK: adın kendisi
+  (yanında ›) künyeyi alt sayfada açar (`SurahInfoSheet.vue`). "Dinle" ve
+  "N kesit" künye satırının sonunda yazılı küçük haplardır; önce ▶ ve i
+  iki boş yuvarlaktı, ne yaptıkları okunmuyordu.
 - **Künye verisi üretilmiştir** (`src/data/surahInfo.js`,
   `scripts/export-surah-info.js`): iniş yeri/ayet sayısı/iniş sırası
   quran.com'dan, ad anlamları betiğin içindeki elle yazılmış listeden

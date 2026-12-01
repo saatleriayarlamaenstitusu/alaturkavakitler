@@ -29,6 +29,12 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-11-30 — Sure başı bandı yeniden düzenlendi
+**Ne:** Bant iki kolon: solda alt alta ad, anlam, künye (sola yaslı); sağda Arapça ad (her görünümde QPC sure adı glifi). "i" düğmesi kalktı, ada dokunmak künyeyi açıyor (› işaretiyle). Oynat "▶ Dinle" yazılı hapa döndü, "N kesit" yanında.
+**Dosyalar:** src/components/quran/SurahHeader.vue, CLAUDE.md
+**Neden:** Kullanıcı isteği. Esnek ve mushaf görünümünde gözle doğrulandı (Yunus başı).
+**Etkisi:** Bant önceki tek satırdan bir satır uzun; mushafta sayfa ölçeği (`fitPage`) bunu ölçerek hesaba katıyor.
+
 ### 2026-11-30 — Bildirim kapağı ayet değişince simgeye dönüyordu
 **Ne:** Kıraat sürerken bildirim kapağı her ayette uygulama simgesine dönüp sonra sure adına geçiyordu; artık sabit sure adı.
 **Dosyalar:** src/stores/recitation.js, src/utils/surahArt.js
