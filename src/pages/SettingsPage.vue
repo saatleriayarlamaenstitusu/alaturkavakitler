@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useVakitPushStore } from '@/stores/vakitPush'
 import { useSettingsStore } from '@/stores/settings'
 import { COLOR_STYLES } from '@/data/colorStyles'
@@ -8,6 +8,8 @@ import { AUTHORS } from '@/data/kuranMeta'
 import { MEAL_FONTS } from '@/data/mealFonts'
 import { ensureFont } from '@/composables/useShareFonts'
 import { downloadBackup, readBackup, applyBackup } from '@/utils/backup'
+import { MUSHAF_SCRIPTS } from '@/utils/qpc'
+import { downloadQuran, offlineState, removeOfflineQuran } from '@/utils/offlineQuran'
 import { supportsNotifications, requestNotificationPermission } from '@/composables/useVakitNotifications'
 import { useSeo } from '@/composables/useSeo'
 
@@ -137,6 +139,51 @@ const backupDate = (iso) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('tr-TR', { dateStyle: 'long', timeStyle: 'short' })
 }
+
+// ── Çevrimdışı Kur'an ──
+// Hat boyları CDN'deki woff2 toplamı (ölçüldü, bkz. CLAUDE.md); metin/meal
+// payı tahmin. Yalnızca karar vermek için, birimi MB.
+const SCRIPT_MB = { v2: 75, v1: 38 }
+const offline = ref(offlineState())
+const offScripts = ref(offline.value?.scripts ?? [settings.quranScript])
+const offAuthors = ref(offline.value?.authors ?? [...settings.quranMeals])
+const offProgress = ref(null) // { done, total }
+const offError = ref('')
+let offAbort = null
+
+const toggled = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
+const offSizeMb = computed(() =>
+  offScripts.value.reduce((n, s) => n + (SCRIPT_MB[s] ?? 0), 0) + 3 + offAuthors.value.length * 1.5)
+
+async function startOffline() {
+  offError.value = ''
+  offAbort = new AbortController()
+  offProgress.value = { done: 0, total: 1 }
+  try {
+    offline.value = await downloadQuran({
+      scripts: offScripts.value, authors: offAuthors.value, signal: offAbort.signal,
+      onProgress: (done, total) => { offProgress.value = { done, total } },
+    })
+  } catch (e) {
+    offError.value = e.name === 'AbortError' ? 'İndirme durduruldu; inenler duruyor, yeniden başlatınca kaldığı yerden sürer.' : (e.message || 'İndirilemedi')
+  } finally {
+    offProgress.value = null
+    offAbort = null
+  }
+}
+
+async function removeOffline() {
+  await removeOfflineQuran()
+  offline.value = null
+}
+
+const offLabel = computed(() => {
+  const o = offline.value
+  if (!o) return ''
+  const hat = o.scripts.map((s) => MUSHAF_SCRIPTS.find((x) => x.id === s)?.label ?? s).join(', ')
+  const meal = o.authors.map((a) => AUTHORS.find((x) => x.id === a)?.name ?? a).join(', ') || 'meal yok'
+  return `${hat} · ${meal} — ${new Date(o.at).toLocaleDateString('tr-TR', { dateStyle: 'long' })}`
+})
 
 const firstPageOptions = [
   { value: '/',         label: 'Ana Sayfa',    desc: 'Ana sayfa' },
@@ -344,6 +391,63 @@ const firstPageOptions = [
           <span class="meal-font-note">{{ f.note }}</span>
         </button>
       </div>
+    </section>
+
+    <section class="setting-block">
+      <div class="setting-head">
+        <h2 class="setting-name">Çevrimdışı Kur'an</h2>
+        <p class="setting-desc">Mushafı bu cihaza indir</p>
+      </div>
+
+      <p class="notify-note">
+        İnen sayfalar internetsiz açılır, yavaş bağlantıda sayfa beklemeden çevrilir.
+        İndirilmeyen sayfalar da okundukça cihazda saklanır.
+      </p>
+
+      <span class="sub-label sub-label--spaced">Hat</span>
+      <div class="theme-selector theme-selector--wrap">
+        <button
+          v-for="s in MUSHAF_SCRIPTS" :key="s.id"
+          class="theme-btn" :class="{ active: offScripts.includes(s.id) }"
+          :disabled="!!offProgress" :aria-pressed="offScripts.includes(s.id)"
+          @click="offScripts = toggled(offScripts, s.id)"
+        >
+          <span>{{ s.label }}</span>
+          <span class="meal-font-note">~{{ SCRIPT_MB[s.id] }} MB</span>
+        </button>
+      </div>
+
+      <span class="sub-label sub-label--spaced">Meal</span>
+      <div class="theme-selector theme-selector--wrap">
+        <button
+          v-for="a in AUTHORS" :key="a.id"
+          class="theme-btn" :class="{ active: offAuthors.includes(a.id) }"
+          :disabled="!!offProgress" :aria-pressed="offAuthors.includes(a.id)"
+          @click="offAuthors = toggled(offAuthors, a.id)"
+        >
+          <span>{{ a.name }}</span>
+        </button>
+      </div>
+
+      <p v-if="offline" class="notify-note">İndirildi: {{ offLabel }}</p>
+
+      <div v-if="offProgress" class="offline-progress">
+        <progress :value="offProgress.done" :max="offProgress.total" />
+        <span>{{ Math.floor(offProgress.done / offProgress.total * 100) }}%</span>
+      </div>
+
+      <div class="backup-actions">
+        <button v-if="offProgress" class="theme-btn" @click="offAbort?.abort()">Durdur</button>
+        <button
+          v-else class="theme-btn theme-btn--solid"
+          :disabled="!offScripts.length && !offAuthors.length" @click="startOffline"
+        >
+          {{ offline ? 'Güncelle' : 'İndir' }} (~{{ Math.round(offSizeMb) }} MB)
+        </button>
+        <button v-if="offline && !offProgress" class="theme-btn" @click="removeOffline">Sil</button>
+      </div>
+
+      <p v-if="offError" class="notify-note notify-note--warn">{{ offError }}</p>
     </section>
 
     <section class="setting-block">
@@ -670,4 +774,13 @@ const firstPageOptions = [
   height: 13px;
   border-radius: 50%;
 }
+.offline-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.offline-progress progress { flex: 1; height: 6px; accent-color: var(--accent-ui); }
 </style>

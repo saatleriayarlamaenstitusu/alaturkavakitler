@@ -2,55 +2,55 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://alaturkavakitler.com/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/saat</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/vakitler</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/takvim</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/gorsel-olustur</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/hakkinda</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/saatuzerine</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/yenilikler</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/amentu</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -104,12 +104,6 @@
   </url>
   <url>
     <loc>https://alaturkavakitler.com/detay/yenilikler/yeni-sekme-eklentisi</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://alaturkavakitler.com/detay/yenilikler/hareket-ipuclari</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
@@ -269,6 +263,51 @@
     <lastmod>2026-06-28</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://alaturkavakitler.com/kuran/kiraat/rahman-1-7-mustafa-ismail</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/rahman-1-7-mustafa-ismail.jpg</video:thumbnail_loc>
+      <video:title>Rahman Suresi 1–7</video:title>
+      <video:description>Rahman Suresi 1–7, Mustafa İsmail.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/rahman-1-7-mustafa-ismail.mp4</video:content_loc>
+      <video:duration>224</video:duration>
+      <video:publication_date>2026-12-01T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://alaturkavakitler.com/kuran/kiraat/yunus-90-92-abdullah-al-qarafi</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/yunus-90-92-abdullah-al-qarafi-yunus-91-92-dikey-2026-11-29-19-09-15-mp4.jpg</video:thumbnail_loc>
+      <video:title>Yunus Suresi 90–92</video:title>
+      <video:description>Yunus Suresi 90–92, Abdullah Al Qarafi.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/yunus-90-92-abdullah-al-qarafi-yunus-91-92-dikey-2026-11-29-19-09-15-mp4.mp4</video:content_loc>
+      <video:duration>110</video:duration>
+      <video:publication_date>2026-11-29T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://alaturkavakitler.com/kuran/kiraat/taha-128-131-abdul-fattah-shashaey</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+    <video:video>
+      <video:thumbnail_loc>https://cdn.alaturkavakitler.com/video/kiraat/taha-128-131-abdul-fattah-shashaey.jpg</video:thumbnail_loc>
+      <video:title>Taha Suresi 128–131</video:title>
+      <video:description>Taha Suresi 128–131, Abdul Fattah Shashaey.</video:description>
+      <video:content_loc>https://cdn.alaturkavakitler.com/video/kiraat/taha-128-131-abdul-fattah-shashaey.mp4</video:content_loc>
+      <video:duration>134</video:duration>
+      <video:publication_date>2026-11-29T12:00:00+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
   </url>
   <url>
     <loc>https://alaturkavakitler.com/kuran/kiraat/araf-19-20-yasser-al-dossari</loc>

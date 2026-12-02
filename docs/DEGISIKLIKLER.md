@@ -29,6 +29,24 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-12-02 — Ayarlarda "Çevrimdışı Kur'an": mushafı ve mealleri indir
+**Ne:** Ayarlara yeni bir bölüm eklendi. Hat (1421H ~75 MB, 1405H ~38 MB) ve mealler ayrı ayrı seçiliyor. İndir düğmesi tahmini boyutu gösteriyor. İndirme sırasında ilerleme çubuğu ve Durdur düğmesi var. Bittiğinde neyin indirildiği yazıyor ve Sil düğmesi çıkıyor. Kur'an sayfası metni önce cihazdaki kopyadan okuyor.
+**Dosyalar:** src/utils/offlineQuran.js (yeni), src/utils/kuran.js, src/utils/qpc.js (`fontUrls` ve `nameFontUrls` dışa açıldı), src/pages/SettingsPage.vue
+**Neden:** Ana ekrana eklenmiş uygulamada mushaf internetsiz okunabilsin istendi. Fontlar SW'nin `mushaf-fonts` önbelleğine, sayfanın ilk isteyeceği ve cevap veren adresle yazılıyor (önce ayna). Metin sure başına bir kayıt olarak `kuran-offline` önbelleğine yazılıyor. Vekil adresine göre tutulsaydı başka bir meal seçilince çevrimdışı tutmazdı. Durdurulan ya da yarım kalan indirme yeniden başlatılınca inmiş olanları atlıyor. Sonradan eklenen meal için yalnızca o meal iniyor. Vekil 429 ya da 5xx dönerse söylediği süre kadar bekleyip yeniden deniyor. `navigator.storage.persist()` isteniyor.
+**Etkisi:** Sahte ağ ve önbellekle Node'da sınandı: 605 font + 114 sure. Aralık okuma doğru çıktı. İkinci meal eklenince font istenmedi, yalnızca 167 metin isteği yapıldı; Sil önbelleği temizledi. Tarayıcıda gerçek indirme 4 saniye çalıştırılıp durduruldu. 131 font önbelleğe yazıldı, durdurma mesajı göründü. Tam indirme ve uçak modunda okuma denenmedi. Metin tam indirilmedi; geliştirme vekili Açık Kuran'a doğrudan gidiyor, ortak kotayı harcamamak için. Tecvit renkleri (quran.com) indirilmiyor.
+
+### 2026-12-02 — Mushaf fontları ve meal metni önbellekte, sonraki sayfa önden
+**Ne:** Servis çalışanına iki önbellek eklendi. `mushaf-fonts` sayfa ve sure adı fontlarını tutar (CacheFirst, 1300 kayıt, 1 yıl). `kuran-text` `/api/kuran/*` yanıtlarını tutar (StaleWhileRevalidate, 800 kayıt, 90 gün). Sayfa açılınca bir sonraki sayfanın fontu önden indiriliyor.
+**Dosyalar:** vite.config.js, src/components/quran/MushafSheet.vue
+**Neden:** Dizim zaten önbellekteydi: 30 cüz parçası `sw.js`in ön önbellek listesinde. Eksik olan sayfa fontuydu. CDN'deki font `Cache-Control` taşımıyor (ölçüldü), bu yüzden yavaş hatta her çevirmede yeniden isteniyor olabiliyordu. Meal de yalnızca localStorage'da tutuluyordu ve 150 ayetle sınırlıydı. Bütün mushafı baştan indirmek iki hat için ~113 MB eder; o yüzden okunan sayfa önbelleğe alınıyor.
+**Etkisi:** Önizlemede `/kuran?s=50` açıldı. Önbelleğe p50.woff2, önden indirilen p51.woff2, sura_names.woff2 ve bir meal aralığı yazıldı. Bir kez açılan sayfa çevrimdışı da açılır. Hiç açılmamış sayfa çevrimdışı açılmaz. Çevrimdışı açılış ayrıca denenmedi.
+
+### 2026-12-02 — Yayın ana ekrandaki uygulamaya hemen ulaşmıyordu
+**Ne:** Servis çalışanı artık `virtual:pwa-register` ile kaydediliyor. Uygulama her öne gelişinde güncelleme var mı diye bakıyor. Yeni sürüm devraldığında sayfa kendiliğinden yenileniyor.
+**Dosyalar:** src/main.js
+**Neden:** Önceki `registerSW.js` yalnızca `register()` çağırıyordu: güncellemeyi denetlemiyor ve yeni SW devraldığında sayfayı yenilemiyordu. Tarayıcı SW'yi yalnızca gezinmede yokluyor. Ana ekrandan açılan uygulama arka plandan dönünce gezinme olmadığı için yeni sürüm ancak birkaç soğuk açılıştan sonra geliyordu.
+**Etkisi:** Derleme ✓. `index.html`deki kayıt betiği kalktı (0). Paketteki `workbox-window` `controlling` olayında sayfayı yeniliyor. `sw.js` `skipWaiting` ve `clientsClaim` taşıyor. Telefonda denenmedi. Yayından sonra yalnızca bir kez daha soğuk açılış gerekir, eski SW yeni kodu bilmiyor.
+
 ### 2026-11-30 — Sure başı bandı yeniden düzenlendi
 **Ne:** Bant iki kolon: solda alt alta ad, anlam, künye (sola yaslı); sağda Arapça ad (her görünümde QPC sure adı glifi). "i" düğmesi kalktı, ada dokunmak künyeyi açıyor (› işaretiyle). Oynat "▶ Dinle" yazılı hapa döndü, "N kesit" yanında.
 **Dosyalar:** src/components/quran/SurahHeader.vue, CLAUDE.md

@@ -56,6 +56,8 @@ async function load(page, script) {
     const [lines] = await Promise.all([pageLines(page, script), ensurePageFont(script, page)])
     if (page === props.page && script === props.script)
       state.value = { loading: false, error: '', lines, family: pageFamily(script, page) }
+    // Sonraki sayfanın fontu önden: yavaş hatta çevirme beklemesin.
+    if (page < 604) ensurePageFont(script, page + 1).catch(() => {})
   } catch (e) {
     if (page === props.page && script === props.script)
       state.value = { loading: false, error: e.message ?? 'Sayfa alınamadı', lines: [], family: '' }

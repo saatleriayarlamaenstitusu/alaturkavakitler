@@ -122,6 +122,29 @@ export default defineConfig(({ mode }) => {
             },
           },
           {
+            // Mushaf sayfa ve sure adı fontları (ayna + quran.com). Değişmezler;
+            // her sayfa çevirmede ağa çıkmasın, okunan sayfa çevrimdışı açılsın.
+            // ~40-130 kB/sayfa, iki hat birden ~113 MB; sınır okunanları tutar.
+            urlPattern: /^https:\/\/(cdn\.alaturkavakitler\.com\/mushaf|static\.qurancdn\.com\/fonts)\/.*\.woff2$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mushaf-fonts',
+              expiration: { maxEntries: 1300, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Ayet + meal metni (vekil). Metin değişmez ama vekil düzelebilir:
+            // önbellekten hemen ver, arkada tazele.
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/api/kuran/'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'kuran-text',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Google Fonts
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
             handler: 'CacheFirst',

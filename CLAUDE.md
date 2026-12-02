@@ -41,6 +41,7 @@ Alaturka saat: son akşam (güneş batımı) ezanından geçen süre.
 
 ### PWA
 - `vite-plugin-pwa` kurulu — `registerType: 'autoUpdate'`, `manifest: false` (public/manifest.json kullanılır)
+- SW kaydı `main.js`te `virtual:pwa-register` ile; sekme öne gelince `reg.update()`. Ana ekrandaki uygulama arka plandan dönünce gezinme olmuyor, tarayıcı da SW'yi yalnızca gezinmede yokluyor; düz `registerSW.js` ile yayın birkaç soğuk açılış sonra geliyordu. Yeni SW devralınca sayfa yenilenir.
 - Workbox runtime cache: vakitler JSON → `NetworkFirst` 7 gün 5sn timeout; Google Fonts → `CacheFirst` 1 yıl
 - LocalStorage: vakitler, ayarlar
 
@@ -854,6 +855,15 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   `static.qurancdn.com` kullanılır, yani ayna kurulmadan da çalışır.
   Sıra **ayna önce**: font küçüktür ve her sayfada gerekir, okuma hızı
   bize bağlı olmalı.
+- **Okunan sayfa çevrimdışı kalır**: SW `mushaf-fonts` (CacheFirst) fontları,
+  `kuran-text` (StaleWhileRevalidate) `/api/kuran` yanıtlarını tutar; dizim
+  zaten ön önbellekte. `MushafSheet` sonraki sayfanın fontunu önden ister.
+  Bütün mushaf İSTEĞE BAĞLI indirilir: Ayarlar → Çevrimdışı Kur'an
+  (`utils/offlineQuran.js`). Hat ve meal ayrı seçilir. Fontlar
+  `mushaf-fonts`a, sayfanın isteyeceği ve CEVAP VEREN adresle yazılır
+  (SW adrese göre eşler). Metin sure başına `kuran-offline`a yazılır,
+  vekil adresine göre değil (meal kombinasyonu değişince tutmazdı).
+  `fetchRange`/`fetchVerse` önce oraya bakar. Tecvit indirilmez.
 - **Glif kodu YALNIZCA kendi sayfasının fontunda anlamlıdır**: 42. sayfanın
   kodunu 43'ün fontuyla çizmek başka harfler verir. Bu yüzden font sayfa
   başına ayrıdır ve dizimle birlikte beklenir — font gelmeden satırları

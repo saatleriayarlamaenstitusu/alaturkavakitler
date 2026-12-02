@@ -71,10 +71,12 @@ let namesLoading = null
 export const suraNameGlyph = (surah) =>
   String.fromCharCode(parseInt(`E${String(surah).padStart(3, '0')}`, 16))
 
+export const nameFontUrls = () => mirrorFirst('surah-names/v1/sura_names.woff2')
+
 export function ensureNameFont() {
   if (namesLoading) return namesLoading
   // Sayfa fontlarıyla aynı kural: önce ayna, sonra yayıncının CDN'i.
-  namesLoading = loadFace(NAME_FAMILY, mirrorFirst('surah-names/v1/sura_names.woff2'))
+  namesLoading = loadFace(NAME_FAMILY, nameFontUrls())
   namesLoading.catch(() => { namesLoading = null })
   return namesLoading
 }
@@ -114,7 +116,7 @@ function mirrorFirst(tail) {
   return urls
 }
 
-function fontUrls(scriptId, page) {
+export function fontUrls(scriptId, page) {
   return mirrorFirst(`${scriptById(scriptId).dir}/woff2/p${page}.woff2`)
 }
 

@@ -13,6 +13,8 @@
 // yeniden istenmez. Sebebi dışa aktarım: tuval DOM'dan rasterize ediliyor
 // ve o anda "yükleniyor" yazan bir katman görsele aynen öyle geçer.
 
+import { offlineRange } from './offlineQuran'
+
 const CACHE_KEY = 'kuranVerses'
 /** Saklanan ayet sayısı üst sınırı. Bir ayet ~1 KB; düzen de aynı kotayı
  *  paylaşıyor, sınırsız büyümesine izin verilmiyor. */
@@ -80,6 +82,15 @@ export async function fetchVerse(surah, verse, authors) {
 
   // Elimizde olmayan mealleri iste. Hepsini yeniden istemek vekile fazladan
   // iş çıkarmaz (sure zaten KV'de) ama taşınan baytı boşuna büyütür.
+  // İndirilmiş mushaf (ayarlar → Çevrimdışı Kur'an): ağa çıkmadan.
+  const off = await offlineRange(surah, verse, verse, wanted)
+  if (off) {
+    const entry = { surah: off.surah, verse, ar: off.ar[0], tx: off.tx[0],
+      trs: Object.fromEntries(wanted.map((a) => [a, off.trs[a][0]])) }
+    memory.set(key, entry)
+    return entry
+  }
+
   const known = { ...(stored?.trs ?? {}), ...(hit?.trs ?? {}) }
   const missing = wanted.filter((a) => typeof known[a] !== 'string')
   const query = (missing.length ? missing : wanted).join(',')
@@ -129,6 +140,8 @@ export const eastern = (n) => String(n).replace(/\d/g, (d) => EASTERN[Number(d)]
  */
 export async function fetchRange(surah, from, to, authors) {
   const wanted = [...new Set(authors)].filter(Boolean)
+  const off = await offlineRange(surah, from, to, wanted)
+  if (off) return off
   const res = await fetch(
     `/api/kuran/range/${surah}/${from}/${to}?authors=${wanted.join(',')}`)
   const body = await res.json().catch(() => ({}))
