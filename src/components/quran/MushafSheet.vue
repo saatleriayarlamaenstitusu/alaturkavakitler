@@ -55,7 +55,7 @@ async function load(page, script) {
     // bir an için kutu kutu glif gösteriyor (kodlar PUA'da).
     const [lines] = await Promise.all([pageLines(page, script), ensurePageFont(script, page)])
     if (page === props.page && script === props.script)
-      state.value = { loading: false, error: '', lines, family: pageFamily(script, page) }
+      state.value = { loading: false, error: '', lines, family: pageFamily(script, page), colored: script === 'v4' }
     // Sonraki sayfanın fontu önden: yavaş hatta çevirme beklemesin.
     if (page < 604) ensurePageFont(script, page + 1).catch(() => {})
   } catch (e) {
@@ -200,7 +200,7 @@ const hit = (w) =>
       v-else
       ref="sheet"
       class="qpc-page"
-      :class="{ busy: state.loading }"
+      :class="{ busy: state.loading, tajweed: state.colored }"
       :style="{ fontFamily: state.family }" dir="rtl" lang="ar">
       <template v-for="l in state.lines" :key="l.n">
         <!-- Sure başı: sayfanın kendi süslemesi (tek glif) + Türkçe
@@ -263,6 +263,12 @@ const hit = (w) =>
 }
 
 .qpc-line:only-child { justify-content: center; }
+
+/* Renkli tecvit: harflerin rengi fontun paletindedir, `color` işlemez.
+   `canli` açık modda da renkli zemine beyaz yazar, koyu paleti ister. */
+.qpc-page.tajweed { font-palette: --qpc-light; }
+:root[data-theme="dark"] .qpc-page.tajweed,
+:root[data-palette="canli"] .qpc-page.tajweed { font-palette: --qpc-dark; }
 
 /* Doğal olarak kısa satır: ortalanır ve kelime araları normal kalır. */
 .qpc-line.loose { justify-content: center; gap: 0.35em; }

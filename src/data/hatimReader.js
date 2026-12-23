@@ -30,7 +30,7 @@ export function snapshotReader(source = {}, fallback = {}) {
     quranMealFont: mealFontById(value.quranMealFont).id,
     quranFont: quranFontById(value.quranFont).id,
     quranFontSize: Number.isFinite(size) ? Math.min(180, Math.max(70, Math.round(size / 10) * 10)) : 100,
-    quranScript: value.quranScript === 'v1' ? 'v1' : 'v2',
+    quranScript: ['v1', 'v4'].includes(value.quranScript) ? value.quranScript : 'v2',
     quranTajweed: value.quranTajweed === true,
     quranReciter: availableReciters().some(({ id }) => id === value.quranReciter) ? value.quranReciter : 'toure',
     quranAutoScroll: value.quranAutoScroll !== false,

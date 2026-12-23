@@ -951,10 +951,19 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 - **Yazı tipi okurken de seçilir** (`ReadingSettings.vue`) ve her kare KENDİ
   yazı tipiyle örnek gösterir: adı değil görüntüsü seçtirir. Liste
   `data/quranFonts.js`'te, ayarlar sayfasıyla ortak.
-- **Tecvitli V4 YOK ve bu ölçülmüş bir sınır**: V4 sayfa fontları CDN'de
-  duruyor ama kendi glif kodlarını istiyor, V1 kodlarıyla harfler
-  birleşmiyor; API `code_v4` vermiyor. Yeniden denemeden önce ROADMAP'teki
-  iki yola bak.
+- **Tecvitli hat (1441H, V4) V2'nin glif kodlarını kullanır.** Önce V1
+  kodlarıyla denenip "yapılamıyor" sayılmıştı; QUL verisiyle ölçüldü: 6236
+  ayetin kodları ve 604 sayfanın içeriği V2 ile aynı, yalnızca 376 sayfada
+  satır başka yerden kırılıyor. O yüzden ayrı dizim yok, `v4-lines.json`
+  (24 kB) var: sayfa başına satırların glif sayısı, 0 = sure adı. Üretimi
+  `scripts/export-mushaf-v4-lines.js`.
+  - Renk fontun içindedir (COLRv0), CSS `color` işlemez; açık/koyu palet
+    `font-palette` ile seçilir. `canli` açık modda da koyu paleti alır.
+  - `static.qurancdn.com`daki `v4/woff2` RENKSİZ; renklisi `v4/colrv1`,
+    aynada ve `verses.quran.foundation`da (51 MB).
+- **Besmele satırı kuralla konur, boş satır sayımıyla değil**
+  (`withBasmala`): sayım Fâtiha'da besmeleyi iki kez basıyor, 18 surede
+  hiç basmıyordu (sure adı basılıda önceki sayfanın son satırında).
 - **Alt sayfa kabuğu tektir** (`components/ui/BottomSheet.vue`): örtü,
   panel, başlık şeridi ve kayan gövde. Üç müşterisi var (sure/sayfa/cüz
   seçici, meal seçici, sure künyesi); dördüncüsü de oradan gelmeli — iki
@@ -1357,12 +1366,17 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   Normal halde bize bant genişliği maliyeti çıkmıyor, kaynak düşerse
   okuma durmuyor. **Fontlarda sıra TERSTİR** ve sebebi farklı: ses
   büyüktür (bir hatim ~1 GB), font küçüktür ve her sayfada gerekir.
-- Adresi doğrulanmış kârîler: Abdülbasit (murattal + mücevved), Hüsarî,
-  Şüreym, Benna, Alakmî — `download.quranicaudio.com`. Kalan ikisi
-  (Hadi Turé, Fatih Seferagić) quranicaudio kataloğunda (177 kârî) YOK
-  ve QUL ses adresini betikle kuruyor, HTML'de geçmiyor: adres
-  bulunana kadar `base`/`path` boş ve `availableReciters()` onları
-  listelemiyor. Yarım bir kayıt göstermektense göstermemek doğru.
+- Sekiz kârînin hepsinin adresi biliniyor (`download.quranicaudio.com`).
+  Fatih Seferagić'in adresi QUL'un oynatıcısından okundu: 114 sure tam,
+  QUL'da damgası yok.
+- **Aynadaki dosya kaynağın AYNISI olmalı**: `reciters.js`te adres
+  değişince ayna da yeniden yüklenir. Hüsarî ve murattal Abdülbasit'in
+  kaynağı değişmiş, aynada eski kayıt kalmıştı (Fâtiha 57 sn, kaynakta 48);
+  yedeğe düşünce yanlış kayıt çalıp damga kayacaktı.
+- **Damgasız kârî (Seferagić) sureyi baştan çalar**, aynı sure
+  açıksa kaldığı yerden sürer. Önce `playVerse` hata verip çıkıyordu ve
+  Şüreym listede durduğu hâlde hiç çalmıyordu. Dinlemenin sürdüğü
+  `active`ten okunur, `curVerse`ten değil: damgasız kârîde o hep 0'dır.
 - Ayna ağacı kaynaktakiyle aynı DEĞİL, `<kari>/<sure>.mp3` diye
   düzleniyor: yayıncıların yol düzenleri birbirini tutmuyor, aynada tek
   düzen olmalı ki `audioSources()` tahmin yürütmesin.

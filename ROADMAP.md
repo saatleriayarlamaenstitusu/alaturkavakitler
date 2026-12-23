@@ -504,6 +504,27 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses
 - [x] Çalma sırası: önce yayıncının CDN'i, hata verirse `VITE_AUDIO_MIRROR_BASE`
 - [x] Adresi doğrulananlar: Abdülbasit (murattal + mücevved), Hüsarî,
       Şüreym, Benna, Alakmî — `download.quranicaudio.com`
+- [x] Hadi Turé ve Fatih Seferagić'in adresleri bulundu; Seferagić 114 sure
+      tam ama damgasız (ayet takibi yok)
+- [x] İndirme betiği hazır: `scripts/mirror-mushaf-fonts.js`
+  - [ ] Var olan kovaya yükle: **`alaturkavakitler-assets`**, özel alan adı
+        **`cdn.alaturkavakitler.com`** (etkin). Yeni kova gerekmiyor;
+        mushaf ve ses aynı kovada ayrı ön eklerde durur
+  - [ ] `VITE_MUSHAF_FONT_BASE=https://cdn.alaturkavakitler.com/mushaf`
+- [ ] Service worker'a font + cüz dosyaları için `CacheFirst`: okunan
+      sayfalar cihazda kalsın, çevrimdışı hatim mümkün olsun
+- [ ] **Lisans netleştirilecek**: KFGQPC fontlarının dağıtım şartları.
+      QUL'un kendi lisans sayfaları 404 veriyor (ölçüldü), Credits var —
+      gerekirse doğrudan sorulacak. Aynaya koymak "yeniden dağıtmak"tır,
+      okumaktan farklıdır
+
+#### Seslendirme: kaynak kendi, yedek bizim
+
+- [x] Kârî kütüğü (`src/data/reciters.js`) + ayna indirme betiği
+      (`scripts/mirror-recitations.js`, hedef `.mirror/`, repoya girmez)
+- [x] Çalma sırası: önce yayıncının CDN'i, hata verirse `VITE_AUDIO_MIRROR_BASE`
+- [x] Adresi doğrulananlar: Abdülbasit (murattal + mücevved), Hüsarî,
+      Şüreym, Benna, Alakmî — `download.quranicaudio.com`
 - [ ] **Adresi bulunamayan ikisi**: Hadi Turé (QUL 421) ve Fatih Seferagić.
       quranicaudio kataloğunda (177 kârî) yoklar; QUL ses adresini
       betikle kuruyor, sayfa HTML'inde geçmiyor
@@ -528,8 +549,9 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses
       (`qdc/khalil_al_husary/murattal/{n}.mp3`,
       `qdc/abdul_baset/murattal/{n}.mp3`, ikisi de DOLGUSUZ).
       Eski dosyalar silinmeli, yoksa ayna yanlış kaydı sunar
-- [ ] Şüreym'in QUL dosyası AYET kaydı: sure dosyası için damga yok.
-      Ya ayet düzeninde dinlenir ya da sure kaydının damgası aranır
+- [x] Şüreym'in sure damgası içe aktarıldı (`recitation/sa-ud-ash-shuraym`);
+      beş surede süre kaynakla aynı çıktı
+- [ ] Minşâvî ve Mustafa İsmail eklenecek: hangi kayıt, kullanıcı seçecek
 - [ ] Kelime kelime vurgulama (veri hazır: `w/<sure>.json`)
 - [ ] Hatimle bağ: dinlenen sayfa da okundu sayılsın mı (karar)
 - [ ] Sure bitince sonrakine geçme, ayet tekrarı, aralık seçme
@@ -564,7 +586,11 @@ duruyor ama kendi glif kodlarını istiyor; V1 kodlarıyla çizdirilince harfler
 birleşmiyor, sayfa anlamsız bir harf dizisine dönüyor (293. sayfada görüldü).
 quran.com API'si `code_v4` vermiyor. Tecvit için iki yol kaldı:
 
-- [ ] QUL'un **KFGQPC V4 (1441H)** dizimini indirip (sqlite) kendi JSON'umuza
+- [x] **V4 tecvitli mushaf** yapıldı (1441H): kodlar V2 ile aynı çıktı
+- [ ] QUL'dan aday veriler: Türkçe Muhtasar tefsir (QuranEnc şartları: metin
+      değiştirilmez, kaynak ve sürüm yazılır), benzer ayetler ve müteşâbihat
+      (CC BY 4.0). İzin isteyenler: ayet temaları, Türkçe okunuş, İbn Kesîr
+- [x] QUL'un **KFGQPC V4 (1441H)** dizimini indirip (sqlite) kendi JSON'umuza
       çevirmek — veri repoya girer, lisans netleştirilmeli
 - [x] Tecvit **esnek görünüme** alındı: quran.com'un `text_uthmani_tajweed`
       alanı renk etiketli veriyor, sayfa dizimi gerektirmiyor. Mushaf
@@ -603,7 +629,7 @@ Türkiye'deki mushaflara yakın durulacak; talik/kufi gibi tarzlar listeye
 girmeyecek. Dört seçenek sunulacak:
 
 - [x] **QPC V2 (1421H)** — varsayılan. Sayfa birebir, glif tabanlı
-- [ ] **QPC V4 Tecvitli** — renkli tecvit; denendi ve V1 kodlarıyla
+- [x] **QPC V4 Tecvitli** — renkli tecvit; denendi ve V1 kodlarıyla
       uyumsuz çıktı (yukarıya bakınız). QUL'un V4 dizimi indirilmeden olmaz
 - [x] **QPC V1 (1405H)** — klasik Medine baskısı
 - [ ] **Diyanet hattı (Hamdullah)** — Türk hattı, ama **akış metni**; sayfa

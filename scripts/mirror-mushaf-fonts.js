@@ -2,8 +2,8 @@
 /**
  * Mushaf sayfa fontlarını indirir (R2'ye yüklenmek üzere).
  *
- * 604 sayfa × iki hat. ÖLÇÜLDÜ: V2 ~75 MB, V1 ~38 MB — git deposuna
- * girmez. İndirilen ağaç CDN'de görünecek yolun birebir aynısıdır:
+ * 604 sayfa × üç hat. ÖLÇÜLDÜ: V2 ~75 MB, V1 ~38 MB, renkli tecvit (V4)
+ * ~51 MB — git deposuna girmez. İndirilen ağaç CDN'de görünecek yolun birebir aynısıdır:
  *
  *   <out>/mushaf/hafs/v2/woff2/p42.woff2
  *     → https://cdn.alaturkavakitler.com/mushaf/hafs/v2/woff2/p42.woff2
@@ -23,13 +23,15 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 const CDN = 'https://static.qurancdn.com/fonts/quran'
-const DIRS = { v1: 'hafs/v1', v2: 'hafs/v2' }
+const DIRS = { v1: 'hafs/v1', v2: 'hafs/v2', v4: 'hafs/v4/colrv1' }
+/** Renkli V4 yalnızca burada: `static.qurancdn.com`daki `v4/woff2` RENKSİZ. */
+const TAJWEED_CDN = 'https://verses.quran.foundation/fonts/quran'
 const PAGES = 604
 /** Sure adı süslemesi: tek dosya, sayfalardan bağımsız. */
 const EXTRA = [['surah-names/v1/sura_names.woff2', 'surah-names/v1/sura_names.woff2']]
 
 function args(argv) {
-  const out = { out: '.mirror', scripts: ['v1', 'v2'], limit: PAGES }
+  const out = { out: '.mirror', scripts: ['v1', 'v2', 'v4'], limit: PAGES }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--out') out.out = argv[++i]
     else if (argv[i] === '--script') out.scripts = [argv[++i]]
@@ -53,7 +55,7 @@ async function grab(tail) {
   mkdirSync(dest.slice(0, dest.lastIndexOf('/')), { recursive: true })
   const tmp = `${dest}.part`
   try {
-    const res = await fetch(`${CDN}/${tail}`)
+    const res = await fetch(`${tail.startsWith(DIRS.v4) ? TAJWEED_CDN : CDN}/${tail}`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     await pipeline(Readable.fromWeb(res.body), createWriteStream(tmp))
     renameSync(tmp, dest)

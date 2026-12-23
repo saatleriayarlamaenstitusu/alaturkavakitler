@@ -88,9 +88,11 @@ async function loadTajweed(s, v, isCurrent) {
  * istek atmak, görünmeyen bir şey için ağ trafiği demek.
  */
 watch(
-  [() => props.open, curSurah, curVerse, () => settings.value.quranMeals, () => settings.value.quranTajweed, showArabic],
+  [() => props.open, follows, curSurah, curVerse, () => settings.value.quranMeals, () => settings.value.quranTajweed, showArabic],
   async (_current, _previous, onCleanup) => {
     if (!props.open || !curSurah.value) return
+    // Hangi ayetin okunduğu bilinmiyorsa ayet basılmaz: hep 1. ayet duruyordu.
+    if (!follows.value) { verse.value = null; verseErr.value = ''; return }
     const want = { s: curSurah.value, v: curVerse.value || 1 }
     let current = true
     onCleanup(() => { current = false })

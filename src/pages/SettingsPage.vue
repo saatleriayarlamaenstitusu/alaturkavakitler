@@ -143,7 +143,7 @@ const backupDate = (iso) => {
 // ── Çevrimdışı Kur'an ──
 // Hat boyları CDN'deki woff2 toplamı (ölçüldü, bkz. CLAUDE.md); metin/meal
 // payı tahmin. Yalnızca karar vermek için, birimi MB.
-const SCRIPT_MB = { v2: 75, v1: 38 }
+const SCRIPT_MB = { v2: 75, v1: 38, v4: 51 }
 const offline = ref(offlineState())
 const offScripts = ref(offline.value?.scripts ?? [settings.quranScript])
 const offAuthors = ref(offline.value?.authors ?? [...settings.quranMeals])

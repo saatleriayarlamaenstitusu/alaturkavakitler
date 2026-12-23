@@ -29,6 +29,18 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-12-24 — Tecvitli mushaf, Şüreym'de ayet takibi
+**Ne:** Mushaf görünümüne üçüncü hat geldi: 1441H, renkli tecvit. Şüreym'in ayet damgası içe aktarıldı. Mushafta Fâtiha'nın çift besmelesi ve 18 surenin eksik besmelesi düzeldi. Yedek CDN'e geçince besmele de oradan çalıyor.
+**Dosyalar:** src/utils/qpc.js, src/data/mushaf/v4-lines.json, src/components/quran/MushafSheet.vue, src/data/recitation/shuraim/, scripts/export-mushaf-v4-lines.js, scripts/mirror-mushaf-fonts.js, vite.config.js
+**Neden:** V4 kodlarının V2 ile aynı olduğu ölçüldü (6236 ayet, fark 0).
+**Etkisi:** Aynadaki Hüsarî ve murattal Abdülbasit yanlış kayıttı, doğrusu yükleniyor.
+
+### 2026-12-24 — Fatih Seferagić eklendi, damgasız kârîler çalıyor
+**Ne:** Kârî listesine Fatih Seferagić geldi (114 sure). Ayet damgası olmayan kârî sureyi baştan çalıyor; duraklatma, sürdürme, mini oynatıcı ve sonraki sureye geçiş onda da çalışıyor.
+**Dosyalar:** src/data/reciters.js, src/stores/recitation.js, src/components/quran/ListenBar.vue, PlayerSheet.vue
+**Neden:** Damga yoksa oynatıcı hata verip çıkıyordu; Şüreym listede durduğu hâlde hiç çalmıyordu.
+**Etkisi:** `active` artık `curVerse`e değil dinlemenin başlamış olmasına bakar.
+
 ### 2026-12-24 — Sure künyesi ikonlu etiketlerle
 **Ne:** Künye panelindeki iki sütunlu tablo yerine ikonlu etiketler geldi; anlam başta tek satır, bağlantılarda ikon var. Sure bandında numara soluk, ad büyük ve harf aralıksız.
 **Dosyalar:** src/components/quran/SurahInfoSheet.vue, SurahHeader.vue

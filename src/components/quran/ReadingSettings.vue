@@ -16,7 +16,8 @@ import BottomSheet from '@/components/ui/BottomSheet.vue'
  * listesinin içinde, "Arapça kapalı" da yine meal listesindeydi.
  *
  * Mushaf görünümü basılı sayfanın kendi fontuyla çizilir: orada yazı
- * tipi, boyut ve tecvit çalışmaz, yerlerine hat (baskı) seçimi gelir.
+ * tipi ve boyut çalışmaz, yerlerine hat (baskı) seçimi gelir; renkli
+ * tecvit de orada ayrı bir hattır (1441H).
  */
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -101,7 +102,7 @@ function toggleMeals() {
             <span class="tile-main">{{ s.label }}</span><span class="note">{{ s.note }}</span>
           </button>
         </div>
-        <p class="note pad">Yazı tipi, boyut ve renkli tecvit Esnek ve Ayet ayet görünümlerinde değiştirilir.</p>
+        <p class="note pad">Yazı tipi ve boyut Esnek ve Ayet ayet görünümlerinde değiştirilir.</p>
       </template>
     </div>
 

@@ -139,13 +139,19 @@ export const RECITERS = [
     seg: true,
   },
   {
+    // Adres QUL'un oynatıcısından okundu; 114 surenin tamamı var (tek tek
+    // HTTP 200). QUL'da damgası YOK, bu yüzden ayet takibi de yok.
+    // `fatiha` bilerek boş: dosyanın başında ve sonunda ayrı bölümler var
+    // (61 sn), tempo buradan "ağır" çıkıyordu; oysa Yâsin'i 14:20, yani
+    // Benna (13:46) ile Alakmî (14:50) arasında.
     id: 'seferagic',
     name: 'Fatih Seferagić',
     style: 'Murattal',
-    base: '',
-    path: '',
+    base: QA,
+    path: 'fatih_seferagic/{n}.mp3',
+    ayah: '',
+    qc: null,
     qul: null,
-    note: 'qurancentral.com/audio/fatih-seferagic — tam hatim değil',
   },
 ]
 

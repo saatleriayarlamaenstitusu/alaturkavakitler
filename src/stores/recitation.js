@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { reciterById, audioSources } from '@/data/reciters'
-import { loadTimings, verseAt, startOf, endOf } from '@/utils/recitation'
+import { loadTimings, hasTimings, verseAt, startOf, endOf } from '@/utils/recitation'
 import { pageOfVerse } from '@/utils/mushaf'
 import { surahById } from '@/data/kuranMeta'
 import { infoOf } from '@/data/surahInfo'
@@ -50,7 +50,6 @@ const timings = ref(null)
 
 export const reciter = computed(() => reciterById(reciterId.value))
 export const surahName = computed(() => surahById(curSurah.value)?.name ?? '')
-/** Çalan ayet var mı — mini oynatıcı buna bakar. */
 /**
  * Tekrar: `{ from, to }` (aynı surede, ayet aralığı) ya da null.
  * Tek ayet tekrarı `from === to`dur. Aralığın sonuna gelince başına
@@ -85,7 +84,12 @@ function loopRepeat(force = false) {
   return true
 }
 
-export const active = computed(() => Boolean(curSurah.value) && (playing.value || curVerse.value > 0))
+/**
+ * Dinleme sürüyor mu (duraklatılmış da olsa). Ayete bakılmaz: damgası
+ * olmayan kârîde `curVerse` hep 0'dır ve duraklatınca oynatıcı kayboluyordu.
+ */
+const started = ref(false)
+export const active = computed(() => Boolean(curSurah.value) && started.value)
 
 let el = null
 /** Besmele ayrı elemandan çalar: ana dosyayı yeniden yüklemesin. */
@@ -130,7 +134,10 @@ export async function setReciter(id) {
   pause()
   const at = startOf(timings.value, curSurah.value, curVerse.value || 1)
   setSource(curSurah.value)
-  if (at != null) seek(at)
+  if (at != null) return seek(at)
+  // Damgasız kârî: kayıt baştan başlar, eski ayet vurgulu kalmasın.
+  curVerse.value = 0
+  repeat.value = null
 }
 
 function setSource(surah) {
@@ -171,7 +178,8 @@ const hasBasmala = (n) => Boolean(infoOf(n)?.bismillah)
 async function playBasmala() {
   ensureEl()
   const end = timings.value?.['1']?.[0]?.[1]
-  const src = audioSources(reciterId.value, 1)[0]
+  // Ana dosya yedeğe düştüyse besmele de oradan istenir.
+  const src = audioSources(reciterId.value, 1)[srcIdx]
   if (!end || !bismEl || !src) return
   try {
     if (bismEl.src !== src) bismEl.src = src
@@ -219,6 +227,7 @@ export function pause() {
 export function stop() {
   pause()
   barOpen.value = false
+  started.value = false
   curVerse.value = 0
   repeat.value = null
   const s = ms()
@@ -230,22 +239,30 @@ export const resume = () => start()
 
 export const toggle = () => (playing.value ? pause() : start())
 
-/** Belirli bir ayetten başlat. */
+/**
+ * Belirli bir ayetten başlat.
+ *
+ * Damgası olmayan kârîde (Seferagić) ayetin yeri bilinmez: sure
+ * baştan çalar, aynı sure zaten açıksa kaldığı yerden sürer. Önce burada
+ * hata verilip çıkılıyordu ve o kârîler hiç çalmıyordu.
+ */
 export async function playVerse(surah, verse) {
   barOpen.value = true
   keepRepeat(surah, verse)
   const a = ensureEl()
   await ensureTimings()
   const at = startOf(timings.value, surah, verse)
-  if (at == null) { error.value = 'Bu kârîde ayet takibi yok'; return }
+  if (at == null && hasTimings(reciterId.value)) { error.value = 'Ayet bilgisi alınamadı'; return }
+  started.value = true
   if (surah !== curSurah.value || !srcList.length) {
     curSurah.value = surah
     setSource(surah)
     await waitMeta()
   }
-  seek(at)
-  curVerse.value = verse
-  if (verse === 1 && hasBasmala(surah)) await playBasmala()
+  if (at != null) seek(at)
+  else if (verse === 1) seek(0)
+  curVerse.value = at == null ? 0 : verse
+  if (at != null && verse === 1 && hasBasmala(surah)) await playBasmala()
   await start()
 }
 
@@ -256,7 +273,8 @@ export async function playVerse(surah, verse) {
  */
 export async function requestVerse(surah, verse) {
   barOpen.value = true
-  if (playing.value && curSurah.value === surah && curVerse.value === verse) { pause(); return }
+  if (playing.value && curSurah.value === surah
+    && (curVerse.value === verse || !timings.value)) { pause(); return }
   await playVerse(surah, verse)
 }
 
@@ -355,6 +373,7 @@ async function onEnded() {
     return
   }
   playing.value = false
+  started.value = false
   curVerse.value = 0
   position.value = 0
   syncState()

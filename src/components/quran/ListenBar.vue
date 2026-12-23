@@ -5,7 +5,7 @@ import { reciterById } from '@/data/reciters'
 import { surahById } from '@/data/kuranMeta'
 import { hasTimings } from '@/utils/recitation'
 import {
-  playing, loading, error, reciter, curSurah, curVerse,
+  playing, loading, error, reciter, curSurah, active,
   reciterId, playbackHatimId, resume, pause, stop,
 } from '@/stores/recitation'
 
@@ -52,15 +52,19 @@ const target = computed(() => {
 /** Şeritte yazan sure: çalan varsa o, yoksa başlanacak olan. */
 const shownSurah = computed(() => current.value ? curSurah.value : target.value.surah)
 const surahName = computed(() => surahById(shownSurah.value)?.name ?? '')
-const current = computed(() => Boolean(curVerse.value) && playbackHatimId.value === props.hatimId)
+const current = computed(() => active.value && playbackHatimId.value === props.hatimId)
 const isPlaying = computed(() => current.value && playing.value)
 const shownReciter = computed(() => current.value ? reciter.value : reciterById(props.reader.quranReciter))
 const follows = computed(() => hasTimings(shownReciter.value?.id))
 
 function onPlay() {
   if (isPlaying.value) return pause()
-  // Aynı surede duraklatılmışsa kaldığı yerden; değilse hedeften.
-  if (current.value && reciterId.value === props.reader.quranReciter && curSurah.value === target.value.surah) return resume()
+  // Aynı surede duraklatılmışsa kaldığı yerden; değilse hedeften. Damgasız
+  // kârîde işaretli ayet olmaz: çalan sure sayfadaysa yine kaldığı yerden,
+  // yoksa Kehf'i duraklatıp sürdürmek sayfanın başındaki İsrâ'yı açıyordu.
+  const same = curSurah.value === target.value.surah
+    || (!follows.value && !props.start && versesOfPage(props.page).some((v) => v.surah === curSurah.value))
+  if (current.value && reciterId.value === props.reader.quranReciter && same) return resume()
   emit('play', target.value)
 }
 </script>

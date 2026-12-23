@@ -26,17 +26,16 @@ const surahOfId = (id) => SURAHS.find((x) => x.id === id)?.name ?? ''
 
 const API = 'https://api.quran.com/api/v4'
 const CDN = 'https://static.qurancdn.com/fonts/quran'
+const TAJWEED_CDN = 'https://verses.quran.foundation/fonts/quran'
 
 /**
  * Hatlar. `code` hangi glif alanının okunacağını söyler.
  *
- * **Tecvitli (V4) burada YOK ve bu bir eksiklik değil, ölçülmüş bir
- * sınır.** V4 sayfa fontları CDN'de duruyor (`hafs/v4/woff2/p{n}.woff2`)
- * ama kendi glif kodlarını istiyor; V1 kodlarıyla çizdirildiğinde harfler
- * birleşmiyor, sayfa anlamsız bir harf dizisine dönüyor (denendi, 293.
- * sayfada görüldü). quran.com API'si `code_v4` alanını vermiyor — yalnızca
- * `code_v1` ve `code_v2`. Tecvit için QUL'un V4 dizim verisi gerekiyor;
- * bkz. ROADMAP.
+ * **Tecvitli (V4, 1441H) kendi kodunu istemez, V2 kodlarını kullanır.**
+ * Önce V1 kodlarıyla denenmiş, harfler birleşmediği için "yapılamıyor"
+ * sayılmıştı; QUL'un verisiyle ölçüldü: 6236 ayetin kodları V2 ile aynı.
+ * Renkler fontun içindedir (COLRv0). `static.qurancdn.com`daki `v4/woff2`
+ * RENKSİZDİR, renklisi `colrv1` klasöründe ve başka alan adında durur.
  */
 /*
  * Etiketler baskı YILIDIR, "Mushaf/Klasik" değil. İlk hâlinde V2'nin
@@ -47,6 +46,7 @@ const CDN = 'https://static.qurancdn.com/fonts/quran'
 export const MUSHAF_SCRIPTS = [
   { id: 'v2', label: '1421H', note: 'Medine mushafı, 1421H baskısı', dir: 'hafs/v2', code: 'code_v2' },
   { id: 'v1', label: '1405H', note: 'Medine mushafı, 1405H baskısı', dir: 'hafs/v1', code: 'code_v1' },
+  { id: 'v4', label: '1441H tecvitli', note: 'Medine mushafı, 1441H baskısı, renkli tecvit', dir: 'hafs/v4/colrv1', code: 'code_v2', cdn: TAJWEED_CDN },
 ]
 
 export const scriptById = (id) =>
@@ -109,15 +109,16 @@ export function pageFamily(scriptId, page) {
 const FONT_MIRROR = (import.meta.env?.VITE_MUSHAF_FONT_BASE ?? '').replace(/\/$/, '')
 
 /** Aynadaki ve yayıncıdaki yol AYNIDIR; tek fark kök. */
-function mirrorFirst(tail) {
+function mirrorFirst(tail, cdn = CDN) {
   const urls = []
   if (FONT_MIRROR) urls.push(`${FONT_MIRROR}/${tail}`)
-  urls.push(`${CDN}/${tail}`)
+  urls.push(`${cdn}/${tail}`)
   return urls
 }
 
 export function fontUrls(scriptId, page) {
-  return mirrorFirst(`${scriptById(scriptId).dir}/woff2/p${page}.woff2`)
+  const s = scriptById(scriptId)
+  return mirrorFirst(`${s.dir}/woff2/p${page}.woff2`, s.cdn)
 }
 
 async function loadFace(family, urls) {
@@ -132,6 +133,18 @@ async function loadFace(family, urls) {
   throw last ?? new Error('Sayfa yazı tipi yüklenemedi')
 }
 
+/**
+ * Renkli fontun açık ve koyu paleti. Kural aile adı ister ve sayfa başına
+ * ayrı aile var, bu yüzden font yüklenirken yazılır; hangisinin geçerli
+ * olduğunu CSS seçer (`MushafSheet`, `font-palette`).
+ */
+function addPalettes(family) {
+  const style = document.createElement('style')
+  style.textContent = ['light', 'dark'].map((name, i) =>
+    `@font-palette-values --qpc-${name}{font-family:"${family}";base-palette:${i}}`).join('')
+  document.head.append(style)
+}
+
 export function ensurePageFont(scriptId, page) {
   const family = pageFamily(scriptId, page)
   const hit = pageFonts.get(family)
@@ -141,6 +154,7 @@ export function ensurePageFont(scriptId, page) {
   // bir daha denenebilmeli.
   task.catch(() => pageFonts.delete(family))
   pageFonts.set(family, task)
+  if (scriptById(scriptId).cdn) task.then(addPalettes, () => {})
   return task
 }
 
@@ -258,6 +272,39 @@ async function remoteLines(page, v1) {
  * Her hattın kendi dizimi var; hat değişince o hattın cüz dosyası yüklenir.
  */
 export async function pageLines(page, scriptId) {
+  const lines = withBasmala(await scriptLines(page, scriptId))
+  if (scriptId !== 'v4') return lines
+  try {
+    const { default: breaks } = await import('../data/mushaf/v4-lines.json')
+    return withBasmala(rebreak(lines, breaks[page - 1]))
+  } catch { return lines } // kırılım gelmezse 1421H satırları, metin aynı
+}
+
+/**
+ * Besmele satırı sayımla değil KURALLA konur: Fâtiha'da besmele birinci
+ * ayettir (ayrıca basılınca iki kez çıkıyordu), Tevbe'de yoktur, kalan her
+ * surede vardır. Sayım 18 surede şaşıyordu: sure adı basılı nüshada önceki
+ * sayfanın son satırında, burada tek boş satır kalıyor ve besmele düşüyordu.
+ */
+function withBasmala(lines) {
+  return lines.filter((l) => l.kind !== 'basmala').flatMap((l) => (
+    l.kind === 'name' && l.surah !== 1 && l.surah !== 9
+      ? [l, { n: l.n + 0.5, kind: 'basmala', surah: l.surah }]
+      : [l]))
+}
+
+/** 1421H satırlarını 1441H'nin kırdığı yerlerden yeniden böler. */
+function rebreak(lines, counts) {
+  const names = lines.filter((l) => l.kind === 'name')
+  const glyphs = lines.flatMap((l) => (l.words ?? []).flatMap((w) =>
+    [...w.g.replace(/\s/g, '')].map((g) => ({ ...w, g }))))
+  let at = 0
+  return counts.map((c, i) => (c
+    ? { n: i + 1, kind: 'text', words: glyphs.slice(at, at += c) }
+    : { ...names.shift(), n: i + 1 }))
+}
+
+async function scriptLines(page, scriptId) {
   const v1 = scriptById(scriptId).code === 'code_v1'
   const key = v1 ? 'a' : 'b'
   let raw = null

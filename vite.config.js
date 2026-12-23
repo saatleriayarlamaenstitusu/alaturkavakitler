@@ -124,12 +124,12 @@ export default defineConfig(({ mode }) => {
           {
             // Mushaf sayfa ve sure adı fontları (ayna + quran.com). Değişmezler;
             // her sayfa çevirmede ağa çıkmasın, okunan sayfa çevrimdışı açılsın.
-            // ~40-130 kB/sayfa, iki hat birden ~113 MB; sınır okunanları tutar.
-            urlPattern: /^https:\/\/(cdn\.alaturkavakitler\.com\/mushaf|static\.qurancdn\.com\/fonts)\/.*\.woff2$/,
+            // ~40-130 kB/sayfa, üç hat birden ~164 MB; sınır okunanları tutar.
+            urlPattern: /^https:\/\/(cdn\.alaturkavakitler\.com\/mushaf|static\.qurancdn\.com\/fonts|verses\.quran\.foundation\/fonts)\/.*\.woff2$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'mushaf-fonts',
-              expiration: { maxEntries: 1300, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              expiration: { maxEntries: 1900, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [200] },
             },
           },
