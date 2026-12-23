@@ -251,6 +251,7 @@ const onFocus = () => { if (all.value.length) openList.value = true }
 }
 
 .goto-input::placeholder { color: var(--text-muted); }
+.goto-input:placeholder-shown { text-overflow: ellipsis; }
 .goto-input:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 1px; }
 
 /* Liste tuvalin değil sayfanın üstünde: tam genişlikte, kutuya yapışık. */

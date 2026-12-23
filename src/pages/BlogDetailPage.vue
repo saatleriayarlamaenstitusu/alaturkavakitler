@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { DateTime } from 'luxon'
 import { useRoute } from 'vue-router'
 import { getItem } from '@/content'
+import AudioPlayer from '@/components/ui/AudioPlayer.vue'
 import { useSeo, seoBreadcrumb, SEO_SITE } from '@/composables/useSeo'
 
 const route = useRoute()
@@ -97,6 +98,11 @@ useSeo({
       </div>
 
       <img v-if="item.cover" :src="item.cover" :alt="item.title" class="detail-cover" />
+
+      <AudioPlayer
+        v-if="item.audio" :key="item.id" :parts="item.audio.parts" :note="item.audio.note"
+        :title="item.title" :artist="item.author"
+      />
 
       <div class="detail-body">
         <p v-for="(p, i) in paragraphs" :key="i" v-html="renderParagraph(p)"></p>

@@ -29,6 +29,36 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-12-24 — Sure künyesi ikonlu etiketlerle
+**Ne:** Künye panelindeki iki sütunlu tablo yerine ikonlu etiketler geldi; anlam başta tek satır, bağlantılarda ikon var. Sure bandında numara soluk, ad büyük ve harf aralıksız.
+**Dosyalar:** src/components/quran/SurahInfoSheet.vue, SurahHeader.vue
+**Neden:** Panel tablo gibi okunuyordu. Bilgi aynı, hiçbiri çıkarılmadı.
+**Etkisi:** —
+
+### 2026-12-24 — Sure bandının zemininde büyük soluk hat
+**Ne:** Sure adının hattı bandın zeminine süs olarak da eklendi; sağdaki küçük hat yerinde.
+**Dosyalar:** src/components/quran/SurahHeader.vue
+**Neden:** Görsel istek. Ölçüldü: bandın boyu süsle ve süssüz aynı (75px; mushafta 85px).
+**Etkisi:** Süs `aria-hidden`dır ve tıklamayı geçirir. Font gelmezse çizilmez.
+
+### 2026-12-24 — Okuma ayarları tek panelde, araç bantları kaydırınca saklanıyor
+**Ne:** ⋯ kutusu ve küre düğmesi kalktı; yazı tipi, boyut, tecvit, hat ve meal dişli düğmesindeki iki sekmeli panelde. Dinle yalnızca ikon. Mobilde aşağı kaydırınca görünüm ve arama bantları gizlenir, yukarı kaydırınca döner; sure adı tepede kalır.
+**Dosyalar:** src/components/quran/ReadingSettings.vue (yeni), MushafView.vue, GoTo.vue, src/pages/QuranPage.vue; silindi: MealSheet.vue, FontSheet.vue
+**Neden:** Ayarlar üç yere dağılmıştı ve ⋯ açıkken metinden önce 12 düğme vardı. Ölçüldü (390px): bantlar giderken içerik boyu 3233px'te sabit, yatay taşma 0.
+**Etkisi:** Masaüstünde şerit yapışmaz, tek satırdır. Dinleme şeridi bantların altında durur, onlar gidince yukarı çıkar.
+
+### 2026-12-24 — Şule Gürbüz yazısına seslendirme oynatıcısı
+**Ne:** Yazının ilk iki bölümünün seslendirmesi CDN'e yüklendi ve yazı sayfasına oynatıcı kondu. Bölümler art arda çalar, listeden de seçilir.
+**Dosyalar:** src/components/ui/AudioPlayer.vue (yeni), src/pages/BlogDetailPage.vue, src/content/saatuzerine.json (`audio` alanı)
+**Neden:** Videolar için üretilen ses sitede de dinlensin istendi. Ölçüldü: iki dosya da 200 dönüyor, 1. bölüm bitince 2. bölüm başlıyor, sürgü konumu değiştiriyor.
+**Etkisi:** 3. ve 4. bölüm henüz seslendirilmedi (ElevenLabs kotası). Gelince dosyalar `yazi/sule-gurbuz/`e yüklenir, `audio.parts`a iki satır eklenir.
+
+### 2026-12-24 — Kur'an sayfasının üstü mobilde sadeleşti
+**Ne:** Mobilde "kur'an" başlığı görünmüyor, dört sekme kısa adlarla tek satırda. Sure numarası başlıkta çerçeveli, sure bandında adın önünde yazıyor. Ayet ayet görünümünde kopyala/paylaş/kaydet dokunmatikte hep görünür.
+**Dosyalar:** src/pages/QuranPage.vue, src/components/quran/MushafView.vue, src/components/quran/SurahHeader.vue
+**Neden:** Sekmeler iki satıra iniyordu, düğmeler ise ayete dokunmadan görünmüyordu ve fark edilmiyordu. Ölçüldü: 320, 360, 390 ve 537px'te sekmeler tek satır, taşma 0.
+**Etkisi:** Masaüstünde (≥900px) başlık ve uzun sekme adları aynı, düğmeler yine imleçle görünür. Yeni sekme eklenirse `short` adı da verilmeli.
+
 ### 2026-12-02 — Ayarlarda "Çevrimdışı Kur'an": mushafı ve mealleri indir
 **Ne:** Ayarlara yeni bir bölüm eklendi. Hat (1421H ~75 MB, 1405H ~38 MB) ve mealler ayrı ayrı seçiliyor. İndir düğmesi tahmini boyutu gösteriyor. İndirme sırasında ilerleme çubuğu ve Durdur düğmesi var. Bittiğinde neyin indirildiği yazıyor ve Sil düğmesi çıkıyor. Kur'an sayfası metni önce cihazdaki kopyadan okuyor.
 **Dosyalar:** src/utils/offlineQuran.js (yeni), src/utils/kuran.js, src/utils/qpc.js (`fontUrls` ve `nameFontUrls` dışa açıldı), src/pages/SettingsPage.vue

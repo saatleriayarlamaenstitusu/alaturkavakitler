@@ -1,12 +1,11 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { QURAN_VIEWS, showsArabic } from '@/data/hatimReader'
 import { rangesOfPage, versesOfPage, juzOfPage, surahOfPage, clampPage, diyanetPage, PAGE_COUNT } from '@/utils/mushaf'
 import { fetchRange, eastern } from '@/utils/kuran'
 import { authorById } from '@/data/kuranMeta'
 import { mealFontById } from '@/data/mealFonts'
-import { MUSHAF_SCRIPTS, scriptById, pageTajweed } from '@/utils/qpc'
-import { quranFontById } from '@/data/quranFonts'
+import { scriptById, pageTajweed } from '@/utils/qpc'
 import MushafSheet from '@/components/quran/MushafSheet.vue'
 import { createDoubleTap } from '@/utils/doubleTap'
 import GestureHint from '@/components/ui/GestureHint.vue'
@@ -54,7 +53,7 @@ const props = defineProps({
    */
   jump: { type: Number, default: 0 },
 })
-const emit = defineEmits(['update:page', 'toggle-read', 'info', 'font', 'listen', 'ayah', 'update:immersive', 'pick', 'edit-hatim', 'update:reader'])
+const emit = defineEmits(['update:page', 'toggle-read', 'info', 'settings', 'listen', 'ayah', 'update:immersive', 'pick', 'edit-hatim', 'update:reader'])
 
 const state = ref({ loading: false, error: '', groups: [] })
 /** Ayet anahtarına göre tecvitli metin; boşsa düz metin basılır. */
@@ -145,6 +144,57 @@ watch(() => props.jump, () => centerFocus())
 // oynatıcıdan "okunan yere dön") oraya kaydırılır.
 onMounted(() => { if (props.focusVerse) centerFocus() })
 
+/**
+ * Üst şerit: aşağı kaydırınca bantlar (görünüm, arama ve düğmeler)
+ * saklanır, yukarı kaydırınca geri gelir; sure adı satırı tepede kalır.
+ *
+ * Bantlar yükseklik değiştirerek değil `transform` ile gider: yapışkan bir
+ * kutunun boyu değişseydi metin zıplar, zıplama da yeni bir kaydırma
+ * sayılıp şeridi titretirdi. Eşik 12px: parmağın titremesi yön sayılmasın.
+ */
+const head = ref(null)
+const bands = ref(null)
+const stuck = ref(false)
+const tucked = ref(false)
+const heights = ref({ head: 0, bands: 0 })
+let scroller = null
+let turn = 0 // son yön değişiminin uç noktası
+let tall = 0
+let sizes = null
+
+function onScroll() {
+  const max = scroller.scrollHeight - scroller.clientHeight
+  const y = Math.max(0, Math.min(scroller.scrollTop, max)) // iOS esnemesi yön sayılmaz
+  stuck.value = head.value.getBoundingClientRect().top - scroller.getBoundingClientRect().top <= 1 && y > 0
+  // İçerik boyu değiştiyse (dinleme şeridi, yeni sayfa) kaymayı tarayıcı
+  // yapmıştır: yön sayılmaz.
+  if (scroller.scrollHeight !== tall) { tall = scroller.scrollHeight; turn = y }
+  if (!stuck.value || bands.value.contains(document.activeElement?.closest('input'))) {
+    tucked.value = false
+    turn = y
+  } else if (tucked.value) {
+    turn = Math.max(turn, y)
+    if (turn - y > 12) { tucked.value = false; turn = y }
+  } else {
+    turn = Math.min(turn, y)
+    if (y - turn > 12) { tucked.value = true; turn = y }
+  }
+}
+
+onMounted(() => {
+  scroller = root.value.closest('.app-content')
+  scroller?.addEventListener('scroll', onScroll, { passive: true })
+  sizes = new ResizeObserver(() => {
+    heights.value = { head: head.value.offsetHeight, bands: bands.value.offsetHeight }
+  })
+  sizes.observe(head.value)
+  sizes.observe(bands.value)
+})
+onUnmounted(() => {
+  scroller?.removeEventListener('scroll', onScroll)
+  sizes?.disconnect()
+})
+
 const tap = createDoubleTap()
 // İki kez dokunmak kıraati o ayetten başlatıyor ve bunu söyleyen hiçbir
 // iz yok. İlk gelen kullanıcıya hareket gösteriliyor; bir kez yaptıysa
@@ -196,19 +246,10 @@ const view = computed(() =>
   (QURAN_VIEWS.some(({ id }) => id === props.reader.quranView) ? props.reader.quranView : 'mushaf'))
 const mushaf = computed(() => view.value === 'mushaf')
 const flowing = computed(() => view.value === 'esnek')
-const activeAyah = ref('')
 const byVerse = computed(() => view.value === 'ayet')
-watch([() => props.page, byVerse], () => { activeAyah.value = '' })
-
-function revealActions(surah, verse, event) {
-  if (event.pointerType === 'touch' || event.pointerType === 'pen' || matchMedia('(hover: none)').matches) {
-    activeAyah.value = `${surah}:${verse}`
-  }
-}
 // Kayıtta artık sunulmayan bir hat durabilir (V4 kaldırıldı):
 // listeyi değil, listenin çözdüğü kimliği ölçüt al.
 const scriptId = computed(() => scriptById(props.reader.quranScript).id)
-const fontLabel = computed(() => quranFontById(props.reader.quranFont).label)
 const setView = (id) => emit('update:reader', 'quranView', id)
 
 /**
@@ -268,21 +309,6 @@ function rowsOf(verses) {
   })
 }
 
-/**
- * Esnek görünümde yazı boyu. Adım yüzde, sınır dar tutuldu: 70'in
- * altında hareke okunmuyor, 180'in üstünde satıra üç kelime sığıyor.
- */
-const SIZE_MIN = 70
-const SIZE_MAX = 180
-const SIZE_STEP = 10
-const sizeable = (d) => {
-  const next = props.reader.quranFontSize + d * SIZE_STEP
-  return next >= SIZE_MIN && next <= SIZE_MAX
-}
-function resize(d) {
-  if (sizeable(d)) emit('update:reader', 'quranFontSize', props.reader.quranFontSize + d * SIZE_STEP)
-}
-
 let textRequest = 0
 async function load(page) {
   const request = ++textRequest
@@ -330,19 +356,6 @@ watch([() => props.page, () => props.reader.quranTajweed, mushaf, showArabic],
 
 const go = (delta) => emit('update:page', clampPage(props.page + delta))
 
-/**
- * Görünüm ayarları katlanır.
- *
- * Üst taraf altı satır ediyordu (başlık, gitme kutusu, kısayollar,
- * sayfa gezinmesi, görünüm şeridi, dinleme şeridi) ve mushaf ekranın
- * yarısından sonra başlıyordu. Her gün değişen tek şey sayfa; hat,
- * yazı boyu ve tecvit bir kez kurulup bırakılıyor — onlar ⋯
- * düğmesinin arkasında. Görünüm seçimi (mushaf/esnek/ayet) dışarıda
- * kaldı: en sık dokunulan o. Hızlı erişim kısayolları buraya DEĞİL
- * sure seçicisine taşındı: "Yasin'e git" bir görünüm ayarı değil, bir
- * gitme işi.
- */
-const tools = ref(false)
 
 /**
  * Parmakla sayfa çevirme.
@@ -380,7 +393,11 @@ function onUp(e) {
   <div
     ref="root"
     class="mushaf"
-    :style="{ '--quran-scale': reader.quranFontSize / 100, '--meal-font': mealFamily }"
+    :class="{ sticky: !immersive, stuck, tucked }"
+    :style="{
+      '--quran-scale': reader.quranFontSize / 100, '--meal-font': mealFamily,
+      '--head-h': `${heights.head}px`, '--bands-h': `${heights.bands}px`,
+    }"
   >
     <!-- Hatim okuyucusunda hangi hatimde olduğun her an yazılı durur:
          işaretleme ona yazıyor, belirsiz kalmamalı. -->
@@ -397,7 +414,7 @@ function onUp(e) {
     <!-- Gezinme ÜSTTE ve başlıkla aynı satırda: altta olduğunda sayfanın
          uzunluğuna göre yer değiştiriyordu ve her sayfada başka bir yere
          basmak gerekiyordu. Burada sabit. -->
-    <header class="sheet-head">
+    <header ref="head" class="sheet-head">
       <button class="page-btn" :disabled="page >= PAGE_COUNT" @click="go(1)" aria-label="Sonraki sayfa">‹</button>
       <!-- Başlık SEÇİCİNİN KENDİSİ.
            Önce ayrı bir "Seç ▾" düğmesi vardı: neyi seçtiği de nerede
@@ -406,8 +423,8 @@ function onUp(e) {
            biri değil. Şimdi bulunduğun yer hem başlık hem düğme.
            Sure adı da büyüdü: 0.78rem'de sayfa numarasıyla aynı
            ağırlıktaydı ve "hangi suredeyim" okunmuyordu. -->
-      <button class="meta" aria-label="Sure, sayfa veya cüz seç" @click="emit('pick')">
-        <span class="meta-main">{{ surah?.name }}<span class="caret" aria-hidden="true">▾</span></span>
+      <button class="meta" :aria-label="`${surah?.id}. sure ${surah?.name}, ${juz}. cüz, sayfa ${page}. Sure, sayfa veya cüz seç`" @click="emit('pick')">
+        <span class="meta-main"><span class="meta-no">{{ surah?.id }}</span>{{ surah?.name }}<span class="caret" aria-hidden="true">▾</span></span>
         <span class="meta-sub">
           {{ juz }}. cüz · sayfa {{ page }}/{{ PAGE_COUNT }}
           <span
@@ -420,100 +437,42 @@ function onUp(e) {
       <button class="page-btn" :disabled="page <= 1" @click="go(-1)" aria-label="Önceki sayfa">›</button>
     </header>
 
-    <!-- Araç şeridi TEK satır: gitme kutusu (çağıranın yuvasından),
-         görünüm seçimi ve üç düğme. Hat/yazı boyu/tecvit ve kısayollar
-         ⋯ düğmesinin arkasında — bir kez kurulup bırakılan ayarlar her
-         sayfada yer kaplamasın. -->
-    <div class="toolbar">
-      <slot name="jump" />
-
+    <!-- İki bant: görünüm; arama + dinle, ayarlar, tam ekran. Yazı tipi,
+         boyut, tecvit, hat ve meal tek panelde (ReadingSettings), önce ⋯
+         kutusuna ve küre düğmesine dağılmışlardı. -->
+    <div ref="bands" class="toolbar">
       <div class="view-toggle" role="group" aria-label="Görünüm">
-        <button class="view-opt" :class="{ on: mushaf }" :aria-pressed="mushaf" @click="setView('mushaf')">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="VIEW_ICONS.mushaf" /></svg>
-          Mushaf
-        </button>
-        <button class="view-opt" :class="{ on: flowing }" :aria-pressed="flowing" @click="setView('esnek')">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="VIEW_ICONS.esnek" /></svg>
-          Esnek
-        </button>
-        <button class="view-opt" :class="{ on: byVerse }" :aria-pressed="byVerse" @click="setView('ayet')">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="VIEW_ICONS.ayet" /></svg>
-          Ayet ayet
+        <button
+          v-for="v in QURAN_VIEWS" :key="v.id"
+          class="view-opt" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="setView(v.id)"
+        >
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="VIEW_ICONS[v.id]" /></svg>
+          {{ v.label }}
         </button>
       </div>
 
-      <!-- Dinleme: okumayı bırakmadan açılıp kapanır, bu yüzden
-           görünüm düğmeleriyle aynı şeritte. Tek ikonla duruyordu ve
-           yanındaki ⋯ ile aynı boyda iki kare olarak hangisinin ne
-           yaptığı seçilmiyordu; ADI yazıyor ve şeridin ⋯'ten önceki
-           son işi oluyor — ⋯ her zaman en sonda, bir "gerisi" işareti
-           olarak. -->
-      <button
-        class="full-btn full-btn--label"
-        :class="{ on: listening }"
-        title="Dinle"
-        @click="emit('listen')"
-      >
-        <!-- Nota DEĞİL kulaklık: nota müziği çağrıştırıyor, buradaki iş
-             kıraat dinlemek. Satır içi SVG, rengini `currentColor`dan
-             alıyor; dolgu tabanlı, gezinme ikonlarıyla aynı dilde. -->
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-          <path d="M12 2.5c-5 0-9 4-9 9v5.5A2.5 2.5 0 0 0 5.5 19H8a.5.5 0 0 0 .5-.5v-7A.5.5 0 0 0 8 11H5.2C5.9 7.4 8.6 5 12 5s6.1 2.4 6.8 6H16a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h2.5A2.5 2.5 0 0 0 21 17v-5.5c0-5-4-9-9-9z" />
-        </svg>
-        Dinle
-      </button>
-
-      <button
-        class="full-btn"
-        :class="{ on: tools }"
-        :aria-pressed="tools"
-        title="Hat ve yazı boyu"
-        @click="tools = !tools"
-      >⋯</button>
-
-    </div>
-
-    <div v-if="tools" class="toolbox">
-      <nav v-if="mushaf" class="scripts" aria-label="Hat">
-        <span class="bar-label">Hat</span>
-        <button
-          v-for="sc in MUSHAF_SCRIPTS"
-          :key="sc.id"
-          class="script"
-          :class="{ on: scriptId === sc.id }"
-          :title="sc.note"
-          @click="emit('update:reader', 'quranScript', sc.id)"
-        >{{ sc.label }}</button>
-      </nav>
-
-      <div v-else class="sizer" role="group" aria-label="Yazı boyu">
-        <!-- Yazı tipi: harfin kendisi. Düğmede ailenin adı yazıyor
-             ("Lateef") ve ad tek başına neyin ayarı olduğunu
-             söylemiyordu. -->
-        <button class="script" @click="emit('font')">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
-            <path d="M5.4 19 10.9 5h2.2L18.6 19h-2.2l-1.35-3.6H8.95L7.6 19H5.4zm4.25-5.4h4.7L12 7.4l-2.35 6.2z" />
+      <div class="tools">
+        <slot name="jump" />
+        <button class="tool" :class="{ on: listening }" :aria-pressed="listening" title="Dinle" aria-label="Dinle" @click="emit('listen')">
+          <!-- Nota değil kulaklık: buradaki iş kıraat dinlemek. -->
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.5c-5 0-9 4-9 9v5.5A2.5 2.5 0 0 0 5.5 19H8a.5.5 0 0 0 .5-.5v-7A.5.5 0 0 0 8 11H5.2C5.9 7.4 8.6 5 12 5s6.1 2.4 6.8 6H16a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h2.5A2.5 2.5 0 0 0 21 17v-5.5c0-5-4-9-9-9z" />
           </svg>
-          {{ fontLabel }}
         </button>
-        <!-- Tecvit: ressam paleti. Kuralın kendisi bir RENK kodudur
-             (bkz. aşağıdaki sabit tecvit renkleri) ve palet tek renkli
-             bir damladan farklı olarak "birden çok renk" diyor. -->
+        <button class="tool" title="Okuma ayarları" aria-label="Okuma ayarları" @click="emit('settings')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+          </svg>
+        </button>
         <button
-          class="script"
-          :class="{ on: reader.quranTajweed }"
-          :aria-pressed="reader.quranTajweed"
-          title="Renkli tecvit"
-          @click="emit('update:reader', 'quranTajweed', !reader.quranTajweed)"
+          class="tool" :class="{ on: immersive }" :aria-pressed="immersive"
+          :title="immersive ? 'Tam ekrandan çık' : 'Tam ekran oku'" :aria-label="immersive ? 'Tam ekrandan çık' : 'Tam ekran oku'"
+          @click="emit('update:immersive', !immersive)"
         >
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-            <path d="M12 2.8c-5.3 0-9.5 3.8-9.5 8.7s4.2 8.7 9.5 8.7c.95 0 1.7-.75 1.7-1.7 0-.44-.17-.83-.44-1.13-.26-.29-.43-.67-.43-1.07 0-.95.76-1.7 1.7-1.7h2c2.95 0 5.3-2.36 5.3-5.3 0-4.2-4.2-6.5-9.8-6.5zM7.1 12.5a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9zm-.2-5a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9zm4.4-2.2a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9zm4.9 1.6a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9z" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 3L3 21M21 3h-5M21 3v5M3 21h5M3 21v-5" />
           </svg>
-          Tecvit
         </button>
-        <button class="size-btn" :disabled="!sizeable(-1)" aria-label="Küçült" @click="resize(-1)">A−</button>
-        <span class="size-val">{{ reader.quranFontSize }}%</span>
-        <button class="size-btn" :disabled="!sizeable(1)" aria-label="Büyüt" @click="resize(1)">A+</button>
       </div>
     </div>
 
@@ -605,10 +564,9 @@ function onUp(e) {
                 v-for="v in r.verses"
                 :key="`${page}:${v.no}`"
                 class="vb-line"
-                :class="{ active: activeAyah === `${g.surah}:${v.no}` }"
               >
                 <VerseActions :ayah="{ ...v, surah: g.surah, verse: v.no, name: g.name }" />
-                <p class="ar vb-ar" dir="rtl" lang="ar" @click="revealActions(g.surah, v.no, $event)">
+                <p class="ar vb-ar" dir="rtl" lang="ar">
                   <span
                     v-if="tajweed[`${g.surah}:${v.no}`]"
                     class="ar-verse"
@@ -719,6 +677,22 @@ function onUp(e) {
   color: var(--text);
 }
 
+/* Kaçıncı sure: adın önünde çerçeveli numara. */
+.meta-no {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 0.45rem;
+  padding: 0.2em 0.35em;
+  border: 1px solid color-mix(in srgb, var(--accent-ui) 55%, transparent);
+  border-radius: 6px;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  vertical-align: 0.08em;
+}
+
 .meta-sub {
   font-size: 0.58rem;
   letter-spacing: 0.12em;
@@ -758,158 +732,89 @@ function onUp(e) {
 /* Dikey kaydırma serbest kalsın, yatay jest bize ait olsun. */
 .sheet { touch-action: pan-y; }
 
-/* Araç şeridi: gitme kutusu solda genişler, görünüm ve düğmeler sağda.
-   Sarmalı — mobilde iki satır, masaüstünde tek satır. */
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
+/* Dar ekranda iki bant, genişte tek satır. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.tools { flex: 1 1 19rem; display: flex; align-items: stretch; justify-content: flex-end; gap: 0.4rem; min-width: 0; }
 
-@media (min-width: 420px) {
-  .toolbar { gap: 0.5rem; }
-  .view-opt { padding: 0.25rem 0.7rem; font-size: 0.68rem; }
-}
-
-/* Katlanan kutu: hat / yazı boyu / tecvit ve kısayollar. Kendi zemini
-   var ki açıldığında nereye ait olduğu belli olsun — şeridin altında
-   serbest duran düğmeler sayfaya mı başlığa mı ait belli olmuyordu.
-   Zemin MAT: `--surface` bazı paletlerde saydam. */
-.toolbox {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background-color: var(--bg);
-  background-image: linear-gradient(var(--surface), var(--surface));
-}
-
-/* İki durumu BİR düğmede göstermek bilinçli: hangi moddasın ve bir
-   dokunuşta nereye geçeceğin aynı yerde okunuyor. */
 .view-toggle {
-  display: inline-flex;
+  flex: 1 1 auto;
+  display: flex;
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
+  border-radius: 8px;
 }
-
-/* Seçenekler artık AYRI düğme (üç tane oldu, biri "öbürü" değil):
-   her biri doğrudan kendi görünümünü seçer. */
 .view-opt {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.8rem;
+  padding: 0 0.6rem;
   font: inherit;
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  /* Dar ekranda şerit tek satırda kalsın: "Dinle" etiketlendiğinde
-     ⋯ tek başına üçüncü satıra düşüyordu (ölçüldü, 393px). */
-  padding: 0.25rem 0.5rem;
+  font-size: 0.74rem;
   border: none;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
 }
+.view-opt.on { background: var(--text); color: var(--bg); }
 
-.view-opt.on {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.scripts { display: inline-flex; align-items: center; gap: 0.3rem; }
-
-/* Şeritteki küçük başlık: yanındaki iki düğmenin neyi seçtiğini
-   söyler. Olmadığında "1421H" tek başına bilmece gibi duruyor. */
-.bar-label {
-  font-size: 0.55rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.script {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font: inherit;
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.script.on { border-color: var(--accent-ui); color: var(--text); }
-
-.sizer {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.full-btn {
+.tool {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 1.9rem;
-  height: 1.7rem;
-  font: inherit;
-  font-size: 0.8rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.1rem;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
 }
+.tool:hover { border-color: var(--text); color: var(--text); }
+.tool.on { border-color: var(--accent-ui); color: var(--text); }
+.tool:focus-visible, .view-opt:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 1px; }
 
-/* Adı yazan düğme kare değildir: genişliği yazısı kadar. */
-.full-btn--label {
-  width: auto;
-  padding: 0 0.6rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
+/* Tam ekranda arama yok: hepsi tek satıra sığar, sayfaya yer kalır. */
+.mushaf:not(.sticky) .tools { flex: 0 0 auto; margin-left: auto; }
+.mushaf:not(.sticky) .view-toggle { flex: 0 1 auto; }
+.mushaf:not(.sticky) .view-opt { padding: 0 0.45rem; font-size: 0.68rem; }
+@media (max-width: 419px) { .mushaf:not(.sticky) .view-opt svg { display: none; } }
+
+@media (max-width: 899px) {
+  .mushaf.sticky { gap: 0.6rem; }
+  .sticky .sheet-head, .sticky .toolbar {
+    position: sticky;
+    margin-inline: -1.25rem; /* `.app-content` payı: zemin kenardan kenara */
+    padding-inline: 1.25rem;
+  }
+  .sticky .sheet-head { top: 0; z-index: 8; padding-block: 0.4rem; }
+  .sticky .toolbar {
+    top: var(--head-h);
+    z-index: 7;
+    margin-top: -0.4rem;
+    padding-block: 0.4rem 0.5rem;
+    transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s;
+  }
+  /* Zemin yalnızca yapışınca: tepede sayfa gradyanı kesilmesin. */
+  .stuck .sheet-head, .stuck .toolbar {
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .stuck .toolbar { box-shadow: 0 1px 0 var(--border); } /* kenarlık boyu değiştirirdi */
+  .tucked .toolbar { transform: translateY(-100%); opacity: 0; visibility: hidden; }
+  /* Dinleme şeridi bantların altında durur, onlar gidince yukarı çıkar. */
+  .sticky :deep(.listen) { top: calc(var(--head-h) + var(--bands-h) + 0.4rem); transition: top 0.2s ease; }
+  .tucked :deep(.listen) { top: calc(var(--head-h) + 0.4rem); }
 }
-
-.full-btn[aria-pressed="true"],
-.full-btn.on { border-color: var(--accent-ui); color: var(--text); }
-
-.size-btn {
-  font: inherit;
-  font-size: 0.72rem;
-  width: 1.9rem;
-  height: 1.7rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.size-btn:disabled { opacity: 0.3; cursor: default; }
-
-.size-val {
-  min-width: 2.6rem;
-  text-align: center;
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .sticky .toolbar, .sticky :deep(.listen) { transition: none; }
 }
 
 /* Mushaf görünümünde akan metin yok, yalnızca meal: sayfanın altındaki
@@ -1051,18 +956,16 @@ function onUp(e) {
   align-items: start;
   gap: 0.35rem;
 }
-/* Düğmeler ayetin yanında alt alta: satırdan en az yer yesin. Kayıtlı
-   ayetin dolu yer imi her zaman görünür, işaret de odur. */
+/* Düğmeler ayetin yanında alt alta: satırdan en az yer yesin.
+   Dokunmatikte HEP görünür: önce ayete dokununca çıkıyorlardı ve var
+   oldukları anlaşılmıyordu (yerleri zaten ayrılmıştı, boş duruyordu).
+   Farede yalnızca imleç ayetin üzerindeyken; kayıtlı ayetin yer imi hep. */
 .vb-line :deep(.verse-tools) { flex-direction: column; }
-.vb-line :deep(.verse-btn:not(.saved)) { opacity: 0; pointer-events: none; }
-.vb-line.active :deep(.verse-btn),
-.vb-line :deep(.verse-tools:focus-within .verse-btn),
-.vb-line :deep(.verse-btn[aria-expanded="true"]) {
-  opacity: 1;
-  pointer-events: auto;
-}
-@media (hover: hover) {
-  .vb-line:hover :deep(.verse-btn) { opacity: 1; pointer-events: auto; }
+@media (hover: hover) and (pointer: fine) {
+  .vb-line:not(:hover) :deep(.verse-tools:not(:focus-within) .verse-btn:not(.saved, [aria-expanded="true"])) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 /* Blok içindeki Arapça ortalanmaz: tek ayet iki yana yaslanınca
@@ -1189,11 +1092,6 @@ function onUp(e) {
 
 .page-btn:disabled { opacity: 0.3; cursor: default; }
 
-
-
-
-
-.script.on { border-color: var(--accent-ui); color: var(--text); }
 
 @media (min-width: 900px) {
   .ar { font-size: calc(2rem * var(--quran-scale, 1)); line-height: 2.6; }

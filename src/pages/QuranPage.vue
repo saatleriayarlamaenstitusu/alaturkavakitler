@@ -18,9 +18,8 @@ import BottomSheet from '@/components/ui/BottomSheet.vue'
 import HatimForm from '@/components/quran/HatimForm.vue'
 import HatimPanel from '@/components/quran/HatimPanel.vue'
 import PickerSheet from '@/components/quran/PickerSheet.vue'
-import MealSheet from '@/components/quran/MealSheet.vue'
+import ReadingSettings from '@/components/quran/ReadingSettings.vue'
 import SurahInfoSheet from '@/components/quran/SurahInfoSheet.vue'
-import FontSheet from '@/components/quran/FontSheet.vue'
 import ListenBar from '@/components/quran/ListenBar.vue'
 import * as player from '@/stores/recitation'
 import ReciterSheet from '@/components/quran/ReciterSheet.vue'
@@ -57,16 +56,19 @@ const TABS = [
   {
     id: 'oku',
     label: 'Serbest okuma',
+    short: 'Serbest okuma', // mobilde dört sekme tek satıra sığsın diye
     icon: 'M11 6.1C9.2 4.9 7.1 4.2 5 4.1A1.5 1.5 0 0 0 3.5 5.6v11.3c0 .8.6 1.5 1.4 1.5 2 .1 4.1.7 6.1 1.9V6.1zm2 0v14.2c2-1.2 4.1-1.8 6.1-1.9.8 0 1.4-.7 1.4-1.5V5.6A1.5 1.5 0 0 0 19 4.1c-2.1.1-4.2.8-6 2z',
   },
   {
     id: 'hatim',
     label: 'Hatimlerim',
+    short: 'Hatimlerim',
     icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6zm0 3.3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   },
   {
     id: 'kaydedilenler',
     label: 'Kaydedilen Ayetler',
+    short: 'Kaydedilenler',
     icon: 'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z',
   },
   // Seçme kıraatler: kısa kıraat videoları. Okumayla aynı bölümde, çünkü
@@ -74,6 +76,7 @@ const TABS = [
   {
     id: 'kiraatler',
     label: 'Seçme Kıraatler',
+    short: 'Kıraatler',
     icon: 'M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5zm2.6 5.7v7.6l6.3-3.8z',
   },
 ]
@@ -225,17 +228,6 @@ watch(tab, closeReader)
  * fazlası seçiliyse kaç tane. Hiç yoksa meal kapalı.
  */
 const mealPicked = computed(() => settings.value.quranMeals.map((id) => AUTHORS.find((a) => a.id === id)).filter(Boolean))
-/**
- * Meal düğmesinin ipucu metni. Düğmede artık yazı yok; hangi mealin
- * açık olduğu burada ve alt sayfadaki listede duruyor.
- */
-const mealTitle = computed(() => {
-  const list = mealPicked.value
-  if (!list.length) return 'Meal seç (kapalı)'
-  if (list.length === 1) return `Meal: ${list[0].name}`
-  return `Meal: ${list.length} meal seçili`
-})
-
 /** Satıra dokunmak meali açar/kapatır; sıra AUTHORS sırasında kalır. */
 function toggleMeal(id) {
   const want = new Set(settings.value.quranMeals)
@@ -264,8 +256,8 @@ watch(() => mealFont.value.font, (f) => { if (f) ensureFont(f) }, { immediate: t
 
 /** Sure/sayfa/cüz seçici açık mı. */
 const picker = ref(false)
-/** Meal seçici açık mı. */
-const mealPick = ref(false)
+/** Okuma ayarları (Arapça ve meal) açık mı. */
+const readingSettings = ref(false)
 /**
  * Dinleme.
  *
@@ -345,8 +337,6 @@ watch(player.seekSeq, () => {
 
 /** Künyesi açılan sure (null = kapalı). */
 const infoSurah = ref(null)
-/** Yazı tipi seçici açık mı. */
-const fontPick = ref(false)
 /**
  * Tam ekran okuma.
  *
@@ -459,7 +449,7 @@ function goShortcut(sc) {
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
             <path :d="t.icon" />
           </svg>
-          {{ t.label }}
+          <span class="tab-full">{{ t.label }}</span><span class="tab-short">{{ t.short }}</span>
         </button>
       </nav>
     </header>
@@ -479,7 +469,7 @@ function goShortcut(sc) {
         @update:page="page = $event"
         @toggle-read="toggle"
         @info="infoSurah = $event"
-        @font="fontPick = true"
+        @settings="readingSettings = true"
         @pick="picker = true"
         :listening="player.barOpen.value"
         @listen="toggleBar"
@@ -487,65 +477,7 @@ function goShortcut(sc) {
         :immersive="immersive"
         @update:immersive="immersive = $event"
       >
-        <!-- Gitme kutusu araç şeridinin İÇİNDE: ayrı bir satırdayken
-             üst taraf altı satır ediyor ve mushaf ekranın yarısından
-             sonra başlıyordu. -->
-        <!-- Yuva tam ekranda da çizilir: içindeki arama ve meal gizlenir
-             ama TAM EKRAN düğmesi kalır, yoksa çıkış yolu olmazdı. -->
-        <template #jump>
-          <div class="jump" :class="{ 'jump--bare': immersive }">
-            <GoTo v-if="!immersive" @go="goTo" />
-            <!-- Göz gezdirerek seçme sayfanın BAŞLIĞINA bağlı
-                 (MushafView `@pick`): bulunduğun yeri yazan bir düğmeyi
-                 ikinci kez buraya koymak aynı bilgiyi iki yerde
-                 göstermek olurdu. -->
-            <!-- Meal düğmesi YALNIZCA ikon: ad ve TR/EN rozeti şeritten
-                 kalktı (şerit mobilde zaten dar) — hangi mealin açık
-                 olduğu düğmenin `title`/`aria-label` metninde ve alt
-                 sayfadaki listede duruyor. Seçili meal varsa düğme
-                 vurgulanır, yoksa sönük kalır. -->
-            <button
-              v-if="!immersive"
-              class="select icon-btn"
-              :aria-pressed="mealPicked.length > 0"
-              :title="mealTitle"
-              :aria-label="mealTitle"
-              @click="mealPick = true"
-            >
-              <!-- Çeviri ikonu artık KÜRE: "文/A" yazı ikonu 16px'te
-                   dar ve karışık kalıyordu. Küre (Material "language")
-                   hem daha ağır (ölçülen ink 47.3 -> 106.0 css-px²,
-                   medyan çizgi aynı: 1.67px) hem tek parça bir silüet.
-                   Boy 16px; 17px'de halka kalınlıkları birbirine
-                   giriyor. -->
-              <svg class="meal-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6.9 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.9 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.84 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.1 16zm2.95-8H5.1a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.05 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z" />
-              </svg>
-            </button>
-
-            <!-- Tam ekran ARAMA SATIRINDA: görünüm düğmelerinin yanında
-                 ⋯ ve kulaklıkla üç kare yan yana düşüyor ve hangisinin
-                 ne yaptığı seçilmiyordu. Mushaf modunda sayfa ekrana
-                 SIĞDIRILIR, kaydırma olmaz.
-                 İkon artık yazı glifi değil (⤢/⤡ fonta göre ~1px
-                 çizgiydi): sabit 1.6px konturlu çift köşe ok. -->
-            <button
-              class="select icon-btn"
-              :aria-pressed="immersive"
-              :title="immersive ? 'Tam ekrandan çık' : 'Tam ekran oku'"
-              :aria-label="immersive ? 'Tam ekrandan çık' : 'Tam ekran oku'"
-              @click="immersive = !immersive"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 3L3 21" />
-                <path d="M21 3h-5" />
-                <path d="M21 3v5" />
-                <path d="M3 21h5" />
-                <path d="M3 21v-5" />
-              </svg>
-            </button>
-          </div>
-        </template>
+        <template #jump><GoTo v-if="!immersive" @go="goTo" /></template>
 
         <template #bar>
         <ListenBar
@@ -574,30 +506,21 @@ function goShortcut(sc) {
       @select="selectReciter"
     />
 
-    <FontSheet
-      :open="fontPick"
-      :value="settings.quranFont"
-      @close="fontPick = false"
-      @select="settings.quranFont = $event"
-    />
-
     <SurahInfoSheet
       :open="infoSurah !== null"
       :surah="infoSurah"
       @close="infoSurah = null"
     />
 
-    <MealSheet
-      :open="mealPick"
-      :value="settings.quranMeals"
-      :font="settings.quranMealFont"
-      :can-hide-arabic="settings.quranView === 'esnek' || settings.quranView === 'ayet'"
+    <ReadingSettings
+      :open="readingSettings"
+      :reader="settings"
       :arabic-hidden="settings.quranArabicHidden && mealPicked.length > 0"
+      @close="readingSettings = false"
+      @update:reader="updateReader"
       @update:arabic-hidden="setArabicHidden"
-      @close="mealPick = false"
-      @toggle="toggleMeal"
-      @clear="clearMeals"
-      @font="settings.quranMealFont = $event"
+      @toggle-meal="toggleMeal"
+      @clear-meals="clearMeals"
     />
 
     <PlayerSheet
@@ -705,6 +628,19 @@ function goShortcut(sc) {
   cursor: pointer;
 }
 
+.tab-short { display: none; }
+
+/* Mobil: başlık görünmez (alt gezinme zaten "Kur'an" diyor, ekran okuyucu
+   için durur) ve dört sekme kaymadan tek satırda, bitişik bir şerit. */
+@media (max-width: 899px) {
+  .head { margin-bottom: 0.5rem; }
+  .head .page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabs { display: flex; flex-wrap: nowrap; gap: 0; width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .tab { flex: 1 1 auto; justify-content: center; min-height: 2.1rem; padding: 0 0.3rem; border: 0; font-size: clamp(0.62rem, 3.1vw, 0.78rem); white-space: nowrap; }
+  .tab svg, .tab-full { display: none; }
+  .tab-short { display: inline; }
+}
+
 .tab.on {
   background: var(--text);
   border-color: var(--text);
@@ -725,56 +661,4 @@ function goShortcut(sc) {
 
 .back:hover { color: var(--text); border-color: var(--text); }
 
-/* Araç şeridinin içinde: solda genişler, yanındaki görünüm düğmeleri
-   sağa yapışır. */
-/* Arama ve meal AYNI satırda: ikisi de "ne okunacak" sorusunun
-   ayarı ve ayrı satırlara düştüklerinde şerit iki kat yer kaplıyordu.
-   Sarmıyor (`nowrap`) — meal düğmesi daralır, arama kutusu esner. */
-.jump {
-  flex: 1 1 19rem;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.select {
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-/* Yalnızca ikonlu düğmeler (meal ve tam ekran): ikisi de kare ve
-   şeridin sağ ucunda yan yana duruyor. */
-.icon-btn {
-  flex: 0 0 auto;
-  width: 2rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-}
-
-.icon-btn:hover { border-color: var(--text); color: var(--text); }
-.icon-btn[aria-pressed="true"] { border-color: var(--accent-ui); color: var(--text); }
-
-.meal-icon { flex: 0 0 auto; }
-
-/* Tam ekranda satırda yalnızca bu düğme kalır. Normalde arama ve meal
-   solda olduğu için düğme satırın sağ ucuna düşüyor; aynı yerde
-   kalsın diye tam ekranda da şeridin SONUNA alınıp sağa yapıştırılır
-   (`order` + `margin-left: auto`). Yoksa görünüm düğmelerinin soluna
-   geçip her tam ekrana girişte yer değiştiriyordu. */
-.jump--bare { flex: 0 0 auto; order: 1; margin-left: auto; }
-
-
-
-
-.select:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 1px; }
 </style>

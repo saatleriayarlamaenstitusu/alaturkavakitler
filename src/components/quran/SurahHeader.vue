@@ -41,10 +41,12 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
   <!-- Solda (alt alta, sola yaslı) ad, anlam ve künye; sağda Arapça ad.
        Bilgi ayrı bir "i" değil: adın kendisi künyeyi açar (yanında ›).
        Dinle ve kesitler künye satırının sonunda, yazılı küçük düğmeler. -->
-  <div class="sh" :class="variant">
+  <div class="sh" :class="variant" lang="tr">
+    <!-- Aynı hat, zeminde büyük ve soluk: yalnızca süs. -->
+    <span v-if="glyphFont" class="sh-deco" :style="{ fontFamily: glyphFont }" aria-hidden="true">{{ suraNameGlyph(surah) }}</span>
     <div class="sh-text">
       <button type="button" class="sh-name" :aria-label="`${title} sûresi hakkında`" @click="emit('info', surah)">
-        {{ title }}<span class="sh-more" aria-hidden="true">›</span>
+        <span class="sh-no">{{ surah }}.</span>{{ title }}<span class="sh-more" aria-hidden="true">›</span>
       </button>
       <span v-if="info" class="sh-meaning">{{ info.meaning }}</span>
       <span class="sh-meta">
@@ -74,6 +76,8 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
 /* Zemin mat kurulur: `--surface` bazı paletlerde saydam ve altındaki
    sayfa gradyanı bloğun içinden görünüyor. */
 .sh {
+  position: relative;
+  overflow: hidden; /* zemindeki hat taşar ve kırpılır, bandın boyu değişmez */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -87,6 +91,21 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
   padding: 0.5rem 0.75rem;
   font-family: var(--font1);
 }
+
+.sh-deco {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  font-size: 9rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0.07;
+  pointer-events: none;
+  user-select: none;
+}
+.sh-text, .sh-ar { position: relative; }
 
 .sh.mushaf { margin: 0.1em 0; }
 .sh.flow { margin-bottom: 1rem; }
@@ -107,15 +126,14 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--text);
   cursor: pointer;
 }
-.sh.flow .sh-name { font-size: 0.95rem; }
-.sh-more { color: var(--text-muted); font-weight: 400; letter-spacing: 0; transition: transform 0.15s; }
+.sh.flow .sh-name { font-size: 1.2rem; }
+.sh-no { color: var(--text-muted); font-weight: 400; }
+.sh-more { color: var(--text-muted); font-weight: 400; transition: transform 0.15s; }
 .sh-name:hover .sh-more { color: var(--accent-ui); transform: translateX(2px); }
 
 .sh-meaning {
@@ -130,7 +148,6 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
   align-items: center;
   gap: 0.35rem;
   font-size: 0.6rem;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -148,13 +165,12 @@ const clips = computed(() => clipsOfSurah(props.surah).length)
   color: var(--text-muted);
   font: inherit;
   font-size: 0.58rem;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
 .sh-chip:hover { border-color: var(--accent-ui); color: var(--text); }
-.sh-chip svg { color: var(--accent-ui); }
+.sh-chip svg { color: color-mix(in srgb, var(--accent-ui) 45%, var(--text)); }
 
 .sh-ar {
   flex: none;

@@ -701,8 +701,9 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   **Hatimlerim**, **Kaydedilen Ayetler** ve **Seçme Kıraatler** sekmeleri
   bulunur (ayrıntı: "Seçme Kıraatler" bölümü).
 - **Ayet ayet** görünümünde ayetin yanında üç düğme alt alta durur:
-  Kopyala, Paylaş, Kaydet (`VerseActions.vue`). İmleç ayetin üzerine
-  gelince, dokunmatikte ayete BİR dokunuşta görünürler. Önce tek bir üç
+  Kopyala, Paylaş, Kaydet (`VerseActions.vue`). Farede imleç
+  ayetin üzerine gelince, dokunmatikte HEP görünürler (önce ayete dokununca
+  çıkıyorlardı ve varlıkları anlaşılmıyordu). Daha önce tek bir üç
   nokta düğmesi vardı ve menüyü açıyordu; mobilde dokun → üç nokta → seçenek,
   iki adımlı bir işti. Kayıtlı ayetin dolu yer imi düğmesi hep görünür,
   ayrı işaret yok. Kopyala meal açıksa üç seçenek sunar: yalnızca Arapça,
@@ -752,20 +753,17 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   yolu yoktu. Ön ekli yazım (`s42`) ad aramasından ÖNCE bakılır, yoksa
   "s42" bütün S'li surelerin 42. ayetini listeliyor; ad araması da iki
   harften başlar.
-- **Araç şeridinde iki düğme de YALNIZCA ikon** (meal + tam ekran): ikisi de
-  `select icon-btn` — 2rem kare, şeridin sağ ucunda yan yana. Meal düğmesinde
-  mütercim adı ve TR/EN rozeti ARTIK YOK; hangi mealin açık olduğu düğmenin
-  `title`/`aria-label` metninde (`mealTitle`) ve alttaki listede duruyor.
-  Seçili meal varsa düğme vurgulanıyor (`aria-pressed`).
-  İkonlar yazı glifi değil, SVG: tam ekran `⤢`/`⤡` idi, fonta göre ~1px
-  çizgiydi (ölçüldü: ink 17.9 css-px²), yerine sabit 1.6px konturlu çift
-  köşe ok (ink 53.3 css-px², 3×). Meal ikonu çeviri yazısı (文/A) DEĞİL,
-  KÜRE: Material "language" (16px) — ink 47.3 → 106.0 css-px², medyan
-  çizgi değişmedi (1.67px) ama silüet tek parça oldu; 17px'de halka
-  kalınlıkları birbirine giriyor.
-  Gir/çık için AYRI ikon yok: dört aday render edildi (içe oklar, köşe
-  kancaları, materyal ikonu) — 16px'te ya aynı ya bulanık; durumu çerçeve
-  anlatıyor (vurgu + `aria-pressed`), ikon hep aynı.
+- **Araç şeridi iki banttır**: görünüm seçimi; arama + üç ikon (dinle,
+  ayarlar, tam ekran). Genişte tek satır. Adları `title`/`aria-label`dedir.
+  Tam ekran ikonu gir/çık için aynıdır, durumu çerçeve anlatır (16px'te
+  ayrı çıkış ikonu ya aynı ya bulanık çıkıyordu).
+- **Bantlar mobilde kaydırınca saklanır** ("headroom"; `MushafView`
+  `onScroll`): aşağı 12px'te gider, yukarı 12px'te gelir, sure adı satırı
+  tepede kalır. Yükseklik DEĞİŞMEZ, yalnızca `transform`: yapışkan kutunun
+  boyu değişince metin zıplıyor (ölçüldü: yapışınca eklenen 9px pay içeriği
+  3233 → 3242 yaptı). İçerik boyu değişince (dinleme şeridi açılınca) kayma
+  yön sayılmaz, yoksa Dinle'ye basmak bantları gizliyordu. Dinleme şeridinin
+  `top`u `--head-h` + `--bands-h`den gelir. Arama kutusu odaktayken saklanmaz.
 - **Okunuştan arama** (`utils/okunusSearch.js`, veri `data/okunus.json`):
   gitme kutusu rakamsız ve 4+ harfli sorguda altta "Okunuştan" başlığıyla
   en iyi 6 ayeti, okunuşun eşleşen kısmı vurgulu gösterir. Veri Açık
@@ -950,10 +948,9 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   bir kolonda (değişken olsaydı adlar satırdan satıra kayıp listeyi
   taranamaz hâle getirirdi). Font gelmezse satır sade kalır, liste
   çalışmaya devam eder.
-- **Yazı tipi seçici okurken de açılır** (`FontSheet.vue`) ve her satır
-  KENDİ yazı tipiyle örnek gösterir: adı değil görüntüsü seçtirir.
-  Liste `data/quranFonts.js`'te, ayarlar sayfasıyla ortak — biri eklenip
-  öbüründe unutulmasın.
+- **Yazı tipi okurken de seçilir** (`ReadingSettings.vue`) ve her kare KENDİ
+  yazı tipiyle örnek gösterir: adı değil görüntüsü seçtirir. Liste
+  `data/quranFonts.js`'te, ayarlar sayfasıyla ortak.
 - **Tecvitli V4 YOK ve bu ölçülmüş bir sınır**: V4 sayfa fontları CDN'de
   duruyor ama kendi glif kodlarını istiyor, V1 kodlarıyla harfler
   birleşmiyor; API `code_v4` vermiyor. Yeniden denemeden önce ROADMAP'teki
@@ -1027,15 +1024,11 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
   Arama kutusunda büyüteç, meal düğmesinde çeviri ikonu var —
   ikisi de ne olduklarını yer tutucu metinle söylüyordu ve o metin
   daraldıkça kırpılıyordu.
-- **Üst taraf katlanır**: hat, yazı boyu, tecvit ve hızlı erişim
-  kısayolları ⋯ düğmesinin arkasındadır (`tools`). Bir kez kurulup
-  bırakılan ayarlar her sayfada yer kaplıyordu — üst taraf altı satır
-  ediyor ve mushaf ekranın yarısından sonra başlıyordu. Dışarıda kalan
-  tek şey görünüm seçimi (mushaf/esnek/ayet): en sık dokunulan o.
-  Gitme kutusu ve meal düğmesi de araç şeridinin İÇİNDE, `MushafView`in
-  `jump` yuvasından geliyor. Hayalet başlık (`.page-title`) bu sayfada
-  küçültüldü; global ölçü değişmez, öbür sayfalarda o ölçü
-  kompozisyonun kendisi.
+- **Bütün okuma ayarları tek paneldedir** (`ReadingSettings.vue`, dişli):
+  Arapça ve Meal sekmeleri aynı kalıpta (göster, yazı tipi, o metne özgü
+  olanlar). Önce ⋯ kutusuna ve küre düğmesindeki meal listesine dağılmıştı.
+  Mushaf görünümünde Arapça sekmesi yalnızca hat (baskı) seçtirir; yazı tipi,
+  boyut ve tecvit orada çalışmıyor. Meal kapatılıp açılınca son seçim döner.
 - **Sekmeler ne YAPTIĞINI söyler**: "Oku"/"Hatim" değil "Serbest okuma"
   (açık kitap) ve "Hatimlerim" (halka). İkisinde de Kur'an okunuyor,
   fark okumanın bir hatme YAZILIP yazılmaması; eski adlar bunu
@@ -1470,6 +1463,15 @@ VITE_AUDIO_MIRROR_BASE=https://cdn.alaturkavakitler.com/ses     # boşsa yedek y
 - Liste metni ve duyurular yansız/genel üslupla yazılır ("seçilmiş
   kıraatler"); videoda meal olduğu ayrıca belirtilmez; "sevdiğimiz" gibi birinci çoğul
   şahıs kullanılmaz (kullanıcı kararı).
+
+## Yazı Seslendirmesi
+
+- `saatuzerine.json`daki isteğe bağlı `audio: { note, parts: [{ title, src,
+  duration }] }` alanı yazı sayfasında `ui/AudioPlayer.vue`yi açar. Süre
+  içerikten gelir; `preload="none"`, dosya çalınana kadar inmez.
+- Dosyalar `cdn.alaturkavakitler.com/yazi/<yazı>/<n>.mp3`, yerel kopya
+  `.mirror/yazi/`. Yükleme: `SRC_ROOT=$PWD/.mirror scripts/upload-cdn.sh yazi/<yazı>`.
+- Oynatınca süren Kur'an kıraati duraklatılır (kesit videosuyla aynı kural).
 
 ## İçerik Paneli (`/admin`, yalnızca geliştirme)
 
