@@ -29,6 +29,12 @@ Her madde dört satırdan ibarettir. Uzun anlatım buraya değil
 
 ---
 
+### 2026-12-24 — Ayar açıklamaları cümle gibi okunuyor
+**Ne:** Ayarlarda açıklamalar ve alt etiketler büyük harf ve harf aralığından çıktı, 13px civarına büyüdü. Hicri Gün açıklaması düğmelerin adına uyduruldu.
+**Dosyalar:** src/pages/SettingsPage.vue
+**Neden:** Uzun cümleler alt başlık gibi duruyordu; "açıkken/kapalıyken" diye anlatılan seçeneğin düğmeleri "Akşam ezanı/Gece yarısı"ydı.
+**Etkisi:** —
+
 ### 2026-12-24 — Tecvitli mushaf, Şüreym'de ayet takibi
 **Ne:** Mushaf görünümüne üçüncü hat geldi: 1441H, renkli tecvit. Şüreym'in ayet damgası içe aktarıldı. Mushafta Fâtiha'nın çift besmelesi ve 18 surenin eksik besmelesi düzeldi. Yedek CDN'e geçince besmele de oradan çalıyor.
 **Dosyalar:** src/utils/qpc.js, src/data/mushaf/v4-lines.json, src/components/quran/MushafSheet.vue, src/data/recitation/shuraim/, scripts/export-mushaf-v4-lines.js, scripts/mirror-mushaf-fonts.js, vite.config.js

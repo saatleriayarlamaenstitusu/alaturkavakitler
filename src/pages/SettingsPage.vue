@@ -201,7 +201,6 @@ const firstPageOptions = [
     <section class="setting-block">
       <div class="setting-head">
         <h2 class="setting-name">Görünüm</h2>
-        <p class="setting-desc">Tema ve renk stili</p>
       </div>
 
       <span class="sub-label">Tema</span>
@@ -263,7 +262,7 @@ const firstPageOptions = [
     <section class="setting-block">
       <div class="setting-head">
         <h2 class="setting-name">Hicri Gün</h2>
-        <p class="setting-desc">Hicri gün güneş batımıyla başlar. Açıkken tarih akşam ezanında döner, kapalıyken gece yarısında.</p>
+        <p class="setting-desc">Hicri gün güneş batımıyla başlar. Tarihin ne zaman değişeceğini seçin.</p>
       </div>
       <div class="theme-selector">
         <button
@@ -542,22 +541,20 @@ const firstPageOptions = [
 }
 
 .setting-desc {
-  font-size: 0.65rem;
-  font-weight: 400;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  /* Cümledir: büyük harf ve harf aralığıyla alt başlık gibi okunuyordu. */
+  font-size: 0.82rem;
+  line-height: 1.5;
+  max-width: 44ch;
   color: var(--text-muted);
-  margin-top: 0.4rem;
+  margin-top: 0.35rem;
 }
 
 /* Blok içi alt etiket (Tema / Renk stili) */
 .sub-label {
   display: block;
-  font-size: 0.6rem;
+  font-size: 0.82rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text);
   margin-bottom: 0.5rem;
 }
 
@@ -568,6 +565,7 @@ const firstPageOptions = [
 /* Tema seçici — sola yaslı segment kontrol */
 .theme-selector {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 
@@ -584,9 +582,7 @@ const firstPageOptions = [
 
 .meal-font-note {
   font-family: var(--font1);
-  font-size: 0.55rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.68rem;
   opacity: 0.65;
 }
 
@@ -623,7 +619,7 @@ const firstPageOptions = [
   gap: 0.75rem;
 }
 .notify-note {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   line-height: 1.5;
   color: var(--text-muted);
   margin-top: 0.75rem;
@@ -666,6 +662,7 @@ const firstPageOptions = [
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+  margin-top: 1rem;
 }
 
 .file-hidden { display: none; }
